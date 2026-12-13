@@ -1,0 +1,2257 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Anime Clash Arena - Arcade Showcase UI Edition</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background-color: #040508;
+            color: #ffffff;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100vw;
+        }
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        canvas#arena {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            display: block;
+            image-rendering: pixelated;
+        }
+        #cinematic-fx {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+            background: radial-gradient(circle at center, transparent 60%, rgba(0, 0, 0, 0.78) 100%);
+            box-shadow: inset 0 0 80px rgba(0, 229, 255, 0.08);
+        }
+        .hidden {
+            display: none !important;
+        }
+
+        /* --- REDESIGNED ARCADE CHARACTER SELECT UI --- */
+        #menu-screen {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: radial-gradient(circle at 50% 42%, rgba(20, 32, 62, 0.94), rgba(5, 7, 14, 0.99));
+            backdrop-filter: blur(10px);
+            padding: 12px 18px 14px;
+        }
+        .select-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+        .game-logo {
+            font-size: clamp(1.3rem, 3.2vw, 2.2rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            background: linear-gradient(90deg, #ff5100, #ffd700, #00e5ff, #ff5100);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shineTitle 3.5s linear infinite;
+            filter: drop-shadow(0 0 14px rgba(255, 136, 0, 0.45));
+        }
+        @keyframes shineTitle {
+            to { background-position: 200% center; }
+        }
+        .top-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .btn {
+            background: linear-gradient(135deg, #ff5100, #ff9900);
+            color: #fff;
+            border: none;
+            padding: 11px 26px;
+            font-size: 0.95rem;
+            font-weight: 900;
+            border-radius: 10px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            box-shadow: 0 5px 20px rgba(255, 94, 0, 0.55);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 26px rgba(255, 170, 0, 0.8);
+        }
+        .btn:active {
+            transform: scale(0.96);
+        }
+        .btn-secondary {
+            background: rgba(16, 24, 38, 0.9);
+            border: 1px solid #00e5ff;
+            color: #00e5ff;
+            padding: 10px 18px;
+            font-size: 0.82rem;
+            box-shadow: 0 4px 15px rgba(0, 229, 255, 0.2);
+        }
+
+        /* Center Live Animated Showcase Stage */
+        .showcase-stage {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(14px, 3vw, 40px);
+            width: 100%;
+            max-width: 1220px;
+            margin: 6px auto;
+            min-height: 0;
+        }
+        .showcase-pedestal {
+            position: relative;
+            width: clamp(220px, 28vw, 310px);
+            height: clamp(220px, 34vh, 300px);
+            border-radius: 18px;
+            background: radial-gradient(circle at 50% 65%, rgba(0, 229, 255, 0.18), rgba(10, 14, 24, 0.85) 72%);
+            border: 2px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65), inset 0 0 30px rgba(0, 229, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        canvas#preview-canvas {
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+        .showcase-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.72);
+            border: 1px solid #ffd700;
+            color: #ffd700;
+            font-size: 0.68rem;
+            font-weight: 900;
+            padding: 3px 9px;
+            border-radius: 6px;
+            letter-spacing: 1px;
+        }
+        .showcase-info-panel {
+            flex: 1;
+            max-width: 560px;
+            background: linear-gradient(145deg, rgba(16, 22, 36, 0.9), rgba(9, 13, 22, 0.95));
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-left: 5px solid #ffd700;
+            border-radius: 14px;
+            padding: 16px 20px;
+            text-align: left;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+        }
+        .showcase-title-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+        .showcase-name {
+            font-size: clamp(1.5rem, 3.2vw, 2.3rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+        .showcase-role {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: #90a4ae;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .showcase-awaken {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: 900;
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.14);
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            padding: 4px 10px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+        .stat-bars {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .stat-box {
+            background: rgba(0, 0, 0, 0.45);
+            padding: 6px 8px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .stat-label {
+            font-size: 0.65rem;
+            color: #90a4ae;
+            font-weight: 800;
+            margin-bottom: 3px;
+        }
+        .stat-track {
+            height: 6px;
+            background: #1c2536;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .stat-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00e5ff, #00e676);
+        }
+        .showcase-passive {
+            background: rgba(0, 230, 118, 0.1);
+            border: 1px solid rgba(0, 230, 118, 0.35);
+            color: #69f0ae;
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+        .showcase-moves-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-size: 0.75rem;
+            color: #cfd8dc;
+        }
+        .move-pill {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px 9px;
+            border-radius: 7px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .move-pill b {
+            color: #00e5ff;
+        }
+
+        /* Bottom Roster Strip with Mini Pixel Portraits */
+        .bottom-roster-wrapper {
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            background: rgba(8, 12, 22, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 14px;
+            padding: 10px 12px;
+            box-shadow: 0 -6px 25px rgba(0, 0, 0, 0.6);
+        }
+        .roster-header-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: #90a4ae;
+            margin-bottom: 8px;
+            padding: 0 4px;
+        }
+        .roster-strip {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 7px;
+        }
+        .roster-tile {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            background: linear-gradient(145deg, rgba(26, 34, 52, 0.92), rgba(14, 18, 28, 0.96));
+            border: 2px solid #2a3447;
+            border-radius: 9px;
+            padding: 5px 7px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            overflow: hidden;
+        }
+        .roster-tile:hover {
+            border-color: #00e5ff;
+            transform: translateY(-2px);
+            background: rgba(34, 46, 70, 0.96);
+        }
+        .roster-tile.selected {
+            border-color: #ffd700;
+            background: linear-gradient(145deg, rgba(72, 50, 16, 0.96), rgba(30, 22, 10, 0.98));
+            box-shadow: 0 0 16px rgba(255, 215, 0, 0.55);
+        }
+        .mini-portrait {
+            width: 34px;
+            height: 34px;
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            flex-shrink: 0;
+            image-rendering: pixelated;
+        }
+        .tile-name {
+            font-size: 0.75rem;
+            font-weight: 900;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: left;
+        }
+
+        /* Game Over Overlay */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, rgba(14, 20, 36, 0.94), rgba(4, 6, 12, 0.98));
+            backdrop-filter: blur(10px);
+            padding: 16px;
+            text-align: center;
+        }
+        .overlay h1 {
+            font-size: clamp(2rem, 5vw, 3.6rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            background: linear-gradient(90deg, #ff5100, #ffd700, #00e5ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 14px;
+        }
+
+        /* In-Game HUD */
+        #hud {
+            position: relative;
+            z-index: 5;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 12px 18px;
+            pointer-events: none;
+        }
+        .fighter-hud {
+            width: 42%;
+            max-width: 400px;
+            background: rgba(8, 12, 22, 0.78);
+            backdrop-filter: blur(8px);
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .hud-portrait {
+            width: 46px;
+            height: 46px;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #00e5ff;
+            flex-shrink: 0;
+            image-rendering: pixelated;
+        }
+        .hud-portrait.enemy {
+            border-color: #ff1744;
+        }
+        .hud-bars-col {
+            flex: 1;
+            min-width: 0;
+        }
+        .hud-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 900;
+            font-size: clamp(0.78rem, 1.8vw, 1.02rem);
+            margin-bottom: 4px;
+            text-shadow: 0 2px 4px #000;
+        }
+        .hud-passive {
+            font-size: 0.64rem;
+            color: #69f0ae;
+            font-weight: 800;
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .awakened-badge {
+            font-size: 0.62rem;
+            background: linear-gradient(90deg, #ff6d00, #ffd600);
+            color: #000;
+            padding: 2px 6px;
+            border-radius: 5px;
+            font-weight: 900;
+            margin-left: 6px;
+            display: none;
+        }
+        .awakened-badge.active {
+            display: inline-block;
+            animation: pulseBadge 0.7s infinite alternate;
+        }
+        @keyframes pulseBadge {
+            from { transform: scale(1); }
+            to { transform: scale(1.1); }
+        }
+        .bar-container {
+            width: 100%;
+            height: 14px;
+            background: rgba(0, 0, 0, 0.85);
+            border: 2px solid #37474f;
+            border-radius: 7px;
+            overflow: hidden;
+            margin-bottom: 4px;
+        }
+        .hp-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00e676, #00e5ff);
+            width: 100%;
+            transition: width 0.1s linear;
+        }
+        .hp-bar.enemy {
+            background: linear-gradient(90deg, #ff1744, #ff9100);
+            float: right;
+        }
+        .ki-container {
+            height: 8px;
+            border-color: #263238;
+            margin-bottom: 0;
+        }
+        .ki-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #ffab00, #ffd600);
+            width: 50%;
+            transition: width 0.1s linear;
+        }
+        .ki-bar.full {
+            background: linear-gradient(90deg, #00e5ff, #ffffff, #ffd600);
+            box-shadow: 0 0 14px #ffd600;
+        }
+        .ki-bar.enemy {
+            float: right;
+        }
+        #top-controls {
+            pointer-events: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        .top-btn-row {
+            display: flex;
+            gap: 6px;
+        }
+        .mini-btn {
+            background: rgba(16, 22, 34, 0.88);
+            color: #00e5ff;
+            border: 1px solid #00e5ff;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .autoaim-pill {
+            font-size: 0.64rem;
+            font-weight: 900;
+            color: #00e676;
+            background: rgba(0, 230, 118, 0.15);
+            border: 1px solid rgba(0, 230, 118, 0.45);
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+        /* WASD + M1 / M2 / ZONE Controls Pad */
+        #controls-bar {
+            position: relative;
+            z-index: 5;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding: 14px 20px;
+            pointer-events: none;
+        }
+        .wasd-cluster {
+            display: grid;
+            grid-template-columns: repeat(3, 54px);
+            grid-template-rows: repeat(2, 54px);
+            gap: 6px;
+            pointer-events: auto;
+        }
+        .action-pad {
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+            align-items: center;
+        }
+        .ctrl-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 14px;
+            background: rgba(16, 22, 34, 0.84);
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            color: #fff;
+            font-weight: 900;
+            font-size: 0.82rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(6px);
+            cursor: pointer;
+            touch-action: manipulation;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.55);
+        }
+        .wasd-cluster .ctrl-btn {
+            width: 54px;
+            height: 54px;
+        }
+        .ctrl-btn:active, .ctrl-btn.active {
+            background: rgba(255, 153, 0, 0.72);
+            border-color: #ffd600;
+            transform: scale(0.92);
+        }
+        .ctrl-btn span.key-hint {
+            font-size: 0.62rem;
+            color: #00e5ff;
+            margin-top: 2px;
+            font-weight: 800;
+        }
+        .m2-btn {
+            border-color: #00e5ff;
+            background: rgba(0, 229, 255, 0.22);
+        }
+        .zone-btn {
+            border-color: #ff3d00;
+            background: rgba(255, 61, 0, 0.34);
+        }
+        .awaken-btn {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            border-color: #ffd700;
+            background: radial-gradient(circle, rgba(255, 215, 0, 0.58), rgba(255, 111, 0, 0.48));
+            color: #ffd700;
+            animation: pulseAwaken 1s infinite alternate;
+        }
+        @keyframes pulseAwaken {
+            from { box-shadow: 0 0 10px rgba(255, 215, 0, 0.5); transform: scale(1); }
+            to { box-shadow: 0 0 28px rgba(255, 215, 0, 1); transform: scale(1.07); }
+        }
+        #toast {
+            position: fixed;
+            bottom: 98px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #141c2b;
+            color: #00e5ff;
+            border: 1px solid #00e5ff;
+            padding: 10px 22px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 0.88rem;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            text-align: center;
+            max-width: 90vw;
+        }
+        #toast.show {
+            opacity: 1;
+        }
+        @media (max-width: 820px) {
+            .roster-strip { grid-template-columns: repeat(4, 1fr); }
+            .showcase-stage { flex-direction: column; gap: 10px; }
+            .showcase-pedestal { width: 170px; height: 155px; }
+            .showcase-info-panel { padding: 10px 14px; }
+        }
+        @media (max-width: 640px) {
+            .wasd-cluster { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px); gap: 4px; }
+            .wasd-cluster .ctrl-btn { width: 44px; height: 44px; font-size: 0.7rem; }
+            .ctrl-btn { width: 50px; height: 50px; font-size: 0.72rem; }
+            .awaken-btn { width: 56px; height: 56px; }
+        }
+
+        /* MvC-inspired three-column arcade select */
+        #menu-screen.arcade-select{padding:clamp(8px,1.4vh,18px) clamp(10px,2vw,28px);gap:10px;justify-content:flex-start;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,rgba(20,62,112,.72),transparent 42%),radial-gradient(ellipse at 18% 65%,rgba(0,119,255,.17),transparent 35%),radial-gradient(ellipse at 82% 60%,rgba(255,23,68,.13),transparent 35%),linear-gradient(145deg,#030817 0%,#07152b 48%,#030611 100%)}
+        #menu-screen.arcade-select:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 90px 80px,#8bdcff,transparent),radial-gradient(2px 2px at 150px 140px,#fff,transparent);background-size:190px 170px}
+        .arcade-header{position:relative;z-index:1;text-align:center;flex:0 0 auto;line-height:1.1;text-shadow:0 3px 0 #06101e,0 0 22px rgba(0,229,255,.35)}
+        .arcade-kicker{font-size:clamp(.52rem,1vw,.72rem);letter-spacing:.34em;color:#7ddcff;font-weight:900}
+        .arcade-header h1{font-size:clamp(1.45rem,3.2vw,2.7rem);font-weight:1000;letter-spacing:.12em;color:#fff;margin:5px 0 4px;text-transform:uppercase;font-style:italic;text-shadow:3px 3px 0 #07518a,6px 6px 0 #03101e,0 0 24px #00baff}
+        .arcade-subtitle{font-size:clamp(.52rem,.9vw,.7rem);font-weight:900;letter-spacing:.2em;color:#9cb8d7}.arcade-subtitle span{color:#ffd54f;margin:0 8px}
+        .versus-layout{position:relative;z-index:1;display:grid;grid-template-columns:minmax(190px,1fr) minmax(330px,1.12fr) minmax(190px,1fr);gap:clamp(8px,1.5vw,22px);width:100%;max-width:1500px;margin:0 auto;flex:1;min-height:0;align-items:stretch}
+        .fighter-stage{position:relative;min-width:0;min-height:0;overflow:hidden;border:1px solid rgba(135,190,255,.32);background:linear-gradient(180deg,rgba(8,25,48,.58),rgba(3,8,18,.8));box-shadow:inset 0 0 35px rgba(0,0,0,.6),0 12px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;justify-content:flex-start}
+        .fighter-stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.06),transparent 30%,transparent 70%,rgba(255,255,255,.04));}
+        .p1-stage{border-top:3px solid #00e5ff;box-shadow:inset 0 0 45px rgba(0,229,255,.09),0 0 22px rgba(0,229,255,.08)}.cpu-stage{border-top:3px solid #ff1744;box-shadow:inset 0 0 45px rgba(255,23,68,.08),0 0 22px rgba(255,23,68,.08)}
+        .stage-topline{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:10px 12px 0;font-size:.65rem;font-weight:1000;letter-spacing:.16em}.p1-stage .stage-label{color:#00e5ff}.cpu-stage .stage-label{color:#ff526d}.stage-status{color:#718ba8;font-size:.55rem}
+        .fighter-stage canvas{position:relative;z-index:1;display:block;width:100%;height:calc(100% - 128px);min-height:180px;object-fit:contain;image-rendering:pixelated}
+        .fighter-nameplate{position:relative;z-index:2;margin-top:auto;padding:10px 14px 12px;min-height:112px;clip-path:polygon(0 0,100% 0,96% 100%,0 100%);background:linear-gradient(105deg,rgba(0,39,62,.97),rgba(5,14,29,.98));border-left:5px solid #00e5ff;box-shadow:0 -8px 24px rgba(0,0,0,.3)}.cpu-nameplate{clip-path:polygon(4% 0,100% 0,100% 100%,0 100%);border-left:0;border-right:5px solid #ff1744;background:linear-gradient(255deg,rgba(65,9,25,.97),rgba(14,9,23,.98));text-align:right}
+        .plate-kicker{font-size:.52rem;letter-spacing:.22em;font-weight:1000;color:#7baac7}.plate-name{font-size:clamp(1.1rem,2.1vw,1.9rem);font-weight:1000;line-height:1.05;letter-spacing:.04em;text-transform:uppercase;color:#fff;text-shadow:2px 2px #06101e}.p1-nameplate .plate-name{color:#7ceeff}.cpu-nameplate .plate-name{color:#ff7188}
+        .plate-awaken{font-size:.57rem;font-weight:900;letter-spacing:.06em;color:#ffd76a;margin-top:4px;text-transform:uppercase}.plate-passive{font-size:.62rem;line-height:1.25;color:#c3d6e9;margin-top:5px;max-width:100%;}.plate-role{font-size:.52rem;color:#7f9bb7;letter-spacing:.15em;margin-top:5px;font-weight:900;text-transform:uppercase}
+        .roster-center{min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:clamp(6px,1vh,12px);padding:5px 0}
+        .selection-switch{display:flex;align-items:center;justify-content:center;gap:8px}.switch-caption{font-size:.62rem;font-weight:1000;letter-spacing:.18em;color:#8ba7c4}.side-toggle{border:1px solid #38506e;background:#0a1729;color:#9bb1ca;padding:7px 20px;font-size:.72rem;font-weight:1000;letter-spacing:.12em;cursor:pointer;transform:skew(-9deg)}.side-toggle.active-p1{background:#003849;color:#00e5ff;border-color:#00e5ff;box-shadow:0 0 14px rgba(0,229,255,.35)}.side-toggle.active-cpu{background:#4a1020;color:#ff526d;border-color:#ff1744;box-shadow:0 0 14px rgba(255,23,68,.3)}
+        .roster-heading{display:flex;justify-content:space-between;color:#d7e8fa;font-size:.66rem;font-weight:1000;letter-spacing:.17em;padding:0 2px 5px;border-bottom:1px solid rgba(133,177,220,.28)}.roster-heading span+span{color:#7290af;font-size:.58rem}
+        .roster-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;width:100%;max-width:540px;margin:0 auto}
+        .roster-tile{position:relative;aspect-ratio:1;min-width:0;padding:3px;border:2px solid #253a55;border-radius:2px;background:linear-gradient(145deg,#14243b,#081323);cursor:pointer;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .12s,border-color .12s,box-shadow .12s}
+        .roster-tile:hover{transform:translateY(-2px);border-color:#d9f7ff;background:#1b3554}.roster-tile.selected{border-color:#00e5ff;box-shadow:inset 0 0 0 1px #00e5ff,0 0 13px rgba(0,229,255,.55)}.roster-tile.cpu-selected{border-color:#ff1744;box-shadow:inset 0 0 0 1px #ff1744,0 0 13px rgba(255,23,68,.5)}.roster-tile.selected.cpu-selected{border-color:#ffd54f;box-shadow:inset 0 0 0 1px #ffd54f,0 0 12px rgba(255,213,79,.45)}
+        .mini-portrait{width:100%;height:calc(100% - 15px);max-height:none;object-fit:contain;border:0;border-radius:0;background:radial-gradient(circle at 50% 60%,rgba(255,255,255,.1),transparent 70%);image-rendering:pixelated}.tile-name{font-size:clamp(.42rem,.7vw,.62rem);line-height:1.1;font-weight:1000;letter-spacing:.02em;color:#e9f3ff;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;text-align:center}.cpu-pick-badge{position:absolute;top:3px;right:3px;background:#ff1744;color:white;font-size:.45rem;line-height:1;padding:3px 4px;font-weight:1000;letter-spacing:.08em;box-shadow:0 0 8px rgba(255,23,68,.7)}
+        .versus-mark{text-align:center;color:#ffd54f;font-size:.8rem;font-style:italic;font-weight:1000;letter-spacing:.4em;text-shadow:0 0 12px rgba(255,213,79,.6);line-height:.8}
+        .select-actions{display:grid;grid-template-columns:.85fr 1.3fr .85fr;gap:7px}.arcade-btn{min-width:0;padding:10px 5px;border:1px solid #426080;background:linear-gradient(180deg,#1b3452,#0b182b);color:#d8eaff;font-size:clamp(.53rem,.8vw,.72rem);font-weight:1000;letter-spacing:.08em;cursor:pointer;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);transition:filter .12s,transform .12s}.arcade-btn:hover{filter:brightness(1.35);transform:translateY(-2px)}.enter-btn{background:linear-gradient(180deg,#007caa,#00456c);border-color:#00e5ff;color:#fff;box-shadow:0 0 16px rgba(0,229,255,.25)}.enter-btn span{color:#8fffff}.random-btn{border-color:#ffd54f;color:#ffe18b}.copy-btn{border-color:#6f8baa}
+        .select-hint{text-align:center;color:#718ba8;font-size:clamp(.42rem,.62vw,.57rem);font-weight:900;letter-spacing:.07em;white-space:nowrap}.select-hint i{color:#ffd54f;font-style:normal;margin:0 3px}
+        @media(max-width:900px){#menu-screen.arcade-select{overflow:auto}.versus-layout{grid-template-columns:minmax(130px,.8fr) minmax(290px,1.3fr) minmax(130px,.8fr);gap:7px}.fighter-stage canvas{height:calc(100% - 118px)}.fighter-nameplate{padding:8px;min-height:105px}.plate-passive{font-size:.53rem}.roster-grid{gap:5px}}
+        @media(max-width:650px){#menu-screen.arcade-select{padding:7px;gap:6px}.arcade-kicker{letter-spacing:.15em}.arcade-header h1{letter-spacing:.06em}.arcade-subtitle{letter-spacing:.08em}.versus-layout{grid-template-columns:1fr 1fr;grid-template-rows:minmax(130px, .7fr) auto;gap:7px}.roster-center{grid-column:1/-1;grid-row:2;order:3}.fighter-stage{min-height:140px}.fighter-stage canvas{height:calc(100% - 80px);min-height:80px}.stage-topline{padding:6px 7px 0}.fighter-nameplate{min-height:75px;padding:6px 8px}.plate-kicker,.plate-role{display:none}.plate-name{font-size:1rem}.plate-awaken{font-size:.45rem}.plate-passive{font-size:.48rem;margin-top:3px}.roster-grid{max-width:440px;gap:4px}.roster-tile{padding:2px}.mini-portrait{height:calc(100% - 12px)}.tile-name{font-size:.48rem}.cpu-pick-badge{font-size:.4rem}.select-actions{gap:4px}.arcade-btn{padding:8px 3px;font-size:.55rem}.select-hint{white-space:normal;line-height:1.5}.versus-mark{display:none}}
+        @media(max-height:620px) and (min-width:651px){#menu-screen.arcade-select{padding-top:5px;padding-bottom:5px;gap:4px}.arcade-header h1{font-size:1.35rem;margin:2px}.arcade-kicker,.arcade-subtitle{font-size:.48rem}.versus-layout{gap:8px}.roster-center{gap:4px}.roster-grid{gap:4px}.roster-tile{padding:2px}.fighter-nameplate{min-height:92px;padding:7px}.plate-passive{font-size:.53rem}.arcade-btn{padding:7px 4px}}
+
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="arena"></canvas>
+    <div id="cinematic-fx"></div>
+
+    <!-- In-Game HUD with Character Portraits -->
+    <div id="hud" class="hidden">
+        <div class="fighter-hud">
+            <canvas id="p1-hud-portrait" class="hud-portrait" width="46" height="46"></canvas>
+            <div class="hud-bars-col">
+                <div class="hud-header">
+                    <div><span id="p1-name">GOKU</span><span id="p1-awaken-badge" class="awakened-badge">AWAKENED</span></div>
+                    <span id="p1-hp-text">1000</span>
+                </div>
+                <div class="bar-container"><div id="p1-hp" class="hp-bar"></div></div>
+                <div class="bar-container ki-container"><div id="p1-ki" class="ki-bar"></div></div>
+                <div class="hud-passive" id="p1-passive">✦ Passive</div>
+            </div>
+        </div>
+
+        <div id="top-controls">
+            <div class="top-btn-row">
+                <button class="mini-btn" onclick="copyShareLink()">🔗 Copy Link</button>
+                <button class="mini-btn" onclick="returnToMenu()">Menu</button>
+            </div>
+            <div class="autoaim-pill">🎯 AUTO-AIM &amp; MASSIVE ARENA</div>
+        </div>
+
+        <div class="fighter-hud">
+            <div class="hud-bars-col">
+                <div class="hud-header">
+                    <span id="p2-hp-text">1000</span>
+                    <div><span id="p2-awaken-badge" class="awakened-badge">AWAKENED</span> <span id="p2-name">GOJO</span></div>
+                </div>
+                <div class="bar-container"><div id="p2-hp" class="hp-bar enemy"></div></div>
+                <div class="bar-container ki-container"><div id="p2-ki" class="ki-bar enemy"></div></div>
+                <div class="hud-passive" id="p2-passive" style="text-align:right">✦ Passive</div>
+            </div>
+            <canvas id="p2-hud-portrait" class="hud-portrait enemy" width="46" height="46"></canvas>
+        </div>
+    </div>
+
+    <!-- Full WASD + M1 / M2 / ZONE Controls -->
+    <div id="controls-bar" class="hidden">
+        <div class="wasd-cluster">
+            <div></div>
+            <button class="ctrl-btn" id="btn-w">W<span class="key-hint">JUMP</span></button>
+            <div></div>
+            <button class="ctrl-btn" id="btn-a">A<span class="key-hint">LEFT</span></button>
+            <button class="ctrl-btn" id="btn-s">S<span class="key-hint">DASH</span></button>
+            <button class="ctrl-btn" id="btn-d">D<span class="key-hint">RIGHT</span></button>
+        </div>
+        <div class="action-pad">
+            <button class="ctrl-btn awaken-btn hidden" id="btn-awaken">AWAKEN<span class="key-hint">E / SHIFT</span></button>
+            <button class="ctrl-btn" id="btn-m1">M1<span class="key-hint">KEY: J</span></button>
+            <button class="ctrl-btn m2-btn" id="btn-m2">M2<span class="key-hint">KEY: K</span></button>
+            <button class="ctrl-btn zone-btn" id="btn-zone">ZONE<span class="key-hint">KEY: L</span></button>
+        </div>
+    </div>
+
+    <!-- Arcade Versus Character Select -->
+    <div id="menu-screen" class="arcade-select">
+        <header class="arcade-header">
+            <div class="arcade-kicker">ANIME CLASH ARENA // WORLD WARRIORS</div>
+            <h1>SELECT CHARACTERS</h1>
+            <div class="arcade-subtitle">CHOOSE YOUR FIGHTER  <span>◆</span>  CHOOSE YOUR RIVAL</div>
+        </header>
+        <div class="versus-layout">
+            <section class="fighter-stage p1-stage" id="p1-stage">
+                <div class="stage-topline"><span class="stage-label">PLAYER 1</span><span class="stage-status">YOUR FIGHTER</span></div>
+                <canvas id="preview-canvas" width="420" height="440"></canvas>
+                <div class="fighter-nameplate p1-nameplate">
+                    <div class="plate-kicker">PLAYER ONE</div>
+                    <div class="plate-name" id="sc-name">GOKU</div>
+                    <div class="plate-awaken" id="sc-awaken">AWAKENING: ULTRA INSTINCT GOKU</div>
+                    <div class="plate-passive" id="sc-passive">SAIYAN ZENKAI: PASSIVE</div>
+                    <div class="plate-role" id="sc-role">SAIYAN WARRIOR</div>
+                </div>
+            </section>
+            <section class="roster-center">
+                <div class="selection-switch" aria-label="Choose which side to select">
+                    <span class="switch-caption">SELECTING:</span>
+                    <button type="button" id="select-p1" class="side-toggle active-p1" onclick="setSelectionSide('p1')">P1</button>
+                    <button type="button" id="select-cpu" class="side-toggle" onclick="setSelectionSide('cpu')">CPU</button>
+                </div>
+                <div class="roster-heading"><span>FIGHTER ROSTER</span><span>16 AVAILABLE</span></div>
+                <div id="roster-grid" class="roster-grid"></div>
+                <div class="versus-mark">VS</div>
+                <div class="select-actions">
+                    <button class="arcade-btn random-btn" onclick="randomizeSelection()">⤨ RANDOM</button>
+                    <button class="arcade-btn enter-btn" onclick="startGame()">ENTER ARENA <span>▶</span></button>
+                    <button class="arcade-btn copy-btn" onclick="copyShareLink()">COPY LINK</button>
+                </div>
+                <div class="select-hint">WASD MOVE / DASH <i>•</i> J M1 <i>•</i> K M2 <i>•</i> L ZONE <i>•</i> E AWAKEN</div>
+            </section>
+            <section class="fighter-stage cpu-stage" id="cpu-stage">
+                <div class="stage-topline"><span class="stage-label">CPU</span><span class="stage-status">OPPONENT</span></div>
+                <canvas id="cpu-preview-canvas" width="420" height="440"></canvas>
+                <div class="fighter-nameplate cpu-nameplate">
+                    <div class="plate-kicker">CPU OPPONENT</div>
+                    <div class="plate-name" id="cpu-name">GOJO</div>
+                    <div class="plate-awaken" id="cpu-awaken">AWAKENING: SIX EYES HONORED GOJO</div>
+                    <div class="plate-passive" id="cpu-passive">LIMITLESS INFINITY: PASSIVE</div>
+                    <div class="plate-role" id="cpu-role">STRONGEST SORCERER</div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="overlay hidden">
+        <h1 id="winner-text">GOKU WINS!</h1>
+        <p style="color:#cfd8dc; font-size:1.05rem;" id="winner-sub">K.O. - Zone Domain Unleashed</p>
+        <div class="btn-group">
+            <button class="btn" onclick="startGame()">🔄 Rematch</button>
+            <button class="btn btn-secondary" onclick="returnToMenu()">👥 Change Fighter</button>
+            <button class="btn btn-secondary" onclick="copyShareLink()">🔗 Copy Browser Link</button>
+        </div>
+    </div>
+
+    <div id="toast">Link copied! Paste it into your browser address bar.</div>
+</div>
+
+<script>
+    // --- 16 HIGH-DETAIL PIXEL ANIME CHARACTERS ---
+    const CHARACTERS = {
+        goku: {
+            id: 'goku', name: 'Goku', awakenedName: 'Ultra Instinct Goku', title: 'Saiyan Warrior',
+            passiveId: 'zenkai', passiveName: 'Saiyan Zenkai', passiveDesc: '+30% DMG & faster Ki regen below 40% HP',
+            color: '#ff9900', secondary: '#00e5ff', hairColor: '#121216', hairStyle: 'goku',
+            outfitColor: '#ff6600', outfitShade: '#cc4400', undershirtColor: '#1565c0',
+            pantsColor: '#ff6600', pantsShade: '#cc4400', bootsColor: '#1565c0',
+            skinColor: '#ffcc99', skinShade: '#e0a370', eyeColor: '#111111',
+            awakenHairColor: '#e0f7fa', awakenAuraColor: '#00e5ff', awakenEyeColor: '#e0f7fa',
+            speed: 7.0, hp: 1000, pwrStat: 88, spdStat: 85,
+            m2Name: 'Homing Ki Blast', zoneName: 'KAMEHAMEHA', awakenZoneName: 'DIVINE KAMEHAMEHA',
+            zoneType: 'beam', idleAnim: 'charge'
+        },
+        ssb_goku: {
+            id: 'ssb_goku', name: 'SSB Goku', awakenedName: 'SSB Kaioken x20 Goku', title: 'Super Saiyan Blue',
+            passiveId: 'god_ki', passiveName: 'God Ki Mastery', passiveDesc: '+25% M2 & Zone energy beam damage',
+            color: '#00b0ff', secondary: '#ff1744', hairColor: '#00b0ff', hairStyle: 'goku',
+            outfitColor: '#ff6600', outfitShade: '#cc4400', undershirtColor: '#0d47a1',
+            pantsColor: '#ff6600', pantsShade: '#cc4400', bootsColor: '#0d47a1',
+            skinColor: '#ffcc99', skinShade: '#e0a370', eyeColor: '#00b0ff',
+            awakenHairColor: '#00e5ff', awakenAuraColor: '#ff1744', awakenEyeColor: '#00e5ff',
+            speed: 7.4, hp: 1030, pwrStat: 94, spdStat: 90,
+            m2Name: 'God Ki Sphere', zoneName: 'GOD KAMEHAMEHA', awakenZoneName: 'KAIOKEN X20 BLAST',
+            zoneType: 'beam', idleAnim: 'charge'
+        },
+        vegeta: {
+            id: 'vegeta', name: 'Vegeta', awakenedName: 'Ultra Ego Vegeta', title: 'Saiyan Prince',
+            passiveId: 'pride', passiveName: 'Saiyan Pride', passiveDesc: 'Builds +2% bonus DMG every time he takes a hit',
+            color: '#2979ff', secondary: '#d500f9', hairColor: '#121216', hairStyle: 'vegeta',
+            outfitColor: '#1565c0', outfitShade: '#0d47a1', armorColor: '#f5f5f5',
+            pantsColor: '#1565c0', pantsShade: '#0d47a1', bootsColor: '#f5f5f5',
+            skinColor: '#ffcc99', skinShade: '#e0a370', eyeColor: '#111111',
+            awakenHairColor: '#9c27b0', awakenAuraColor: '#d500f9', awakenEyeColor: '#ea80fc',
+            speed: 7.2, hp: 1000, pwrStat: 90, spdStat: 87,
+            m2Name: 'Homing Galick Bolt', zoneName: 'FINAL FLASH', awakenZoneName: 'HAKAI DOMAIN',
+            zoneType: 'beam', idleAnim: 'charge'
+        },
+        naruto: {
+            id: 'naruto', name: 'Naruto', awakenedName: 'Baryon Mode Naruto', title: 'Hidden Leaf Ninja',
+            passiveId: 'kurama', passiveName: 'Nine-Tails Chakra', passiveDesc: '1.8x passive Ki regeneration & continuous HP heal',
+            color: '#ffab00', secondary: '#00b0ff', hairColor: '#ffd600', hairStyle: 'naruto',
+            outfitColor: '#ff8f00', outfitShade: '#e65100',
+            pantsColor: '#212121', pantsShade: '#111111', bootsColor: '#1565c0',
+            skinColor: '#ffcc99', skinShade: '#e0a370', eyeColor: '#00b0ff',
+            awakenHairColor: '#ff3d00', awakenAuraColor: '#ff1744', awakenEyeColor: '#ffd600',
+            speed: 7.6, hp: 1000, pwrStat: 86, spdStat: 92,
+            m2Name: 'Seeking Rasengan', zoneName: 'RASENSHURIKEN', awakenZoneName: 'BARYON TAIL STORM',
+            zoneType: 'orb', idleAnim: 'bounce'
+        },
+        sage_naruto: {
+            id: 'sage_naruto', name: 'Sage Naruto', awakenedName: 'Six Paths Sage Naruto', title: 'Mount Myoboku Sage',
+            passiveId: 'nature_energy', passiveName: 'Nature Energy', passiveDesc: '+45% passive Ki regen & extended Frog Kata reach',
+            color: '#ff3d00', secondary: '#ffd600', hairColor: '#ffd600', hairStyle: 'naruto',
+            outfitColor: '#c62828', outfitShade: '#8e0000',
+            pantsColor: '#c62828', pantsShade: '#8e0000', bootsColor: '#212121',
+            skinColor: '#ffcc99', skinShade: '#e0a370', eyeColor: '#ffab00',
+            awakenHairColor: '#fff59d', awakenAuraColor: '#ffd600', awakenEyeColor: '#ffd600',
+            speed: 7.5, hp: 1040, pwrStat: 91, spdStat: 90,
+            m2Name: 'Giant Sage Rasengan', zoneName: 'ULTRA RASENSHURIKEN', awakenZoneName: 'SIX PATHS BIJUU BOMB',
+            zoneType: 'orb', idleAnim: 'bounce'
+        },
+        sasuke: {
+            id: 'sasuke', name: 'Sasuke', awakenedName: 'Rinnegan Susanoo Sasuke', title: 'Uchiha Prodigy',
+            passiveId: 'sharingan', passiveName: 'Sharingan Insight', passiveDesc: '25% chance to auto-evade hits & faster Flash Step',
+            color: '#aa00ff', secondary: '#00e5ff', hairColor: '#14141f', hairStyle: 'sasuke',
+            outfitColor: '#eceff1', outfitShade: '#b0bec5', beltColor: '#7b1fa2',
+            pantsColor: '#263238', pantsShade: '#11181c', bootsColor: '#263238',
+            skinColor: '#ffe0b2', skinShade: '#e6b88a', eyeColor: '#ff1744',
+            awakenHairColor: '#14141f', awakenAuraColor: '#7c4dff', awakenEyeColor: '#e040fb',
+            speed: 7.7, hp: 960, pwrStat: 89, spdStat: 95,
+            m2Name: 'Chidori Senbon', zoneName: 'INDRA\'S ARROW', awakenZoneName: 'SUSANOO DOMAIN',
+            zoneType: 'lightning', idleAnim: 'lightning'
+        },
+        madara: {
+            id: 'madara', name: 'Madara', awakenedName: 'Ten-Tails Six Paths Madara', title: 'Ghost of the Uchiha',
+            passiveId: 'uchiha_reflect', passiveName: 'Uchiha Reflection', passiveDesc: 'Reflects 20% of incoming damage back at attackers',
+            color: '#d50000', secondary: '#aa00ff', hairColor: '#121216', hairStyle: 'madara',
+            outfitColor: '#b71c1c', outfitShade: '#7f0000',
+            pantsColor: '#212121', pantsShade: '#111111', bootsColor: '#212121',
+            skinColor: '#ffe0b2', skinShade: '#e6b88a', eyeColor: '#ff1744',
+            awakenHairColor: '#f5f5f5', awakenAuraColor: '#b388ff', awakenEyeColor: '#e040fb',
+            speed: 7.1, hp: 1120, pwrStat: 95, spdStat: 84,
+            m2Name: 'Majestic Destroyer Flame', zoneName: 'TENGAI SHINSEI', awakenZoneName: 'INFINITE TSUKUYOMI',
+            zoneType: 'meteor', idleAnim: 'float'
+        },
+        pain: {
+            id: 'pain', name: 'Pain', awakenedName: 'God Realm Pain', title: 'Akatsuki Leader',
+            passiveId: 'rinnegan_gravity', passiveName: 'Deva Repulsion', passiveDesc: 'Pulls nearby foes slightly & +25% Zone damage',
+            color: '#ff5252', secondary: '#b388ff', hairColor: '#ff6d00', hairStyle: 'pain',
+            outfitColor: '#16161a', outfitShade: '#08080a',
+            pantsColor: '#16161a', pantsShade: '#08080a', bootsColor: '#263238',
+            skinColor: '#ffe0b2', skinShade: '#e6b88a', eyeColor: '#b388ff',
+            awakenHairColor: '#ff9100', awakenAuraColor: '#7c4dff', awakenEyeColor: '#ea80fc',
+            speed: 6.6, hp: 1050, pwrStat: 92, spdStat: 78,
+            m2Name: 'Seeking Chakra Rod', zoneName: 'CHIBAKU TENSEI', awakenZoneName: 'SHINRA GRAVITY ZONE',
+            zoneType: 'meteor', idleAnim: 'float'
+        },
+        guts: {
+            id: 'guts', name: 'Guts', awakenedName: 'Berserker Armor Guts', title: 'Black Swordsman',
+            passiveId: 'struggler', passiveName: 'Unstoppable Struggler', passiveDesc: 'Immune to hitstun + 20% melee lifesteal',
+            color: '#d50000', secondary: '#cfd8dc', hairColor: '#18181c', hairStyle: 'guts',
+            outfitColor: '#212126', outfitShade: '#111114', capeColor: '#263238',
+            pantsColor: '#212126', pantsShade: '#111114', bootsColor: '#111111',
+            skinColor: '#ffcc99', skinShade: '#d99b66', eyeColor: '#3e2723',
+            awakenHairColor: '#f5f5f5', awakenAuraColor: '#d50000', awakenEyeColor: '#ff1744',
+            speed: 6.4, hp: 1200, pwrStat: 96, spdStat: 75,
+            m2Name: 'Auto-Aim Arm Cannon', zoneName: 'DRAGONSLAYER WAVE', awakenZoneName: 'BEAST OF DARKNESS',
+            zoneType: 'slash_wave', idleAnim: 'sword'
+        },
+        gojo: {
+            id: 'gojo', name: 'Gojo', awakenedName: 'Six Eyes Honored Gojo', title: 'Strongest Sorcerer',
+            passiveId: 'infinity', passiveName: 'Limitless Infinity', passiveDesc: '25% damage reduction barrier & +30% M2 speed',
+            color: '#00e5ff', secondary: '#d500f9', hairColor: '#f5f5f5', hairStyle: 'gojo',
+            outfitColor: '#141824', outfitShade: '#090b12',
+            pantsColor: '#141824', pantsShade: '#090b12', bootsColor: '#111111',
+            skinColor: '#ffe0b2', skinShade: '#e6b88a', eyeColor: '#00e5ff',
+            awakenHairColor: '#ffffff', awakenAuraColor: '#00e5ff', awakenEyeColor: '#00e5ff',
+            speed: 7.6, hp: 1020, pwrStat: 95, spdStat: 94,
+            m2Name: 'Reversal Red Orb', zoneName: 'HOLLOW PURPLE', awakenZoneName: 'UNLIMITED VOID',
+            zoneType: 'void_orb', idleAnim: 'float'
+        },
+        sukuna: {
+            id: 'sukuna', name: 'Sukuna', awakenedName: 'Heian King Sukuna', title: 'King of Curses',
+            passiveId: 'cleave_soul', passiveName: 'King of Curses', passiveDesc: 'Applies bleeding damage over time on M1 & M2',
+            color: '#ff1744', secondary: '#ff9100', hairColor: '#ff80ab', hairStyle: 'sukuna',
+            outfitColor: '#eceff1', outfitShade: '#b0bec5',
+            pantsColor: '#212121', pantsShade: '#0d0d0d', bootsColor: '#111111',
+            skinColor: '#ffcc99', skinShade: '#e0a370', eyeColor: '#ff1744',
+            awakenHairColor: '#ff4081', awakenAuraColor: '#ff1744', awakenEyeColor: '#ff1744',
+            speed: 7.4, hp: 1080, pwrStat: 96, spdStat: 90,
+            m2Name: 'Homing Dismantle', zoneName: 'MALEVOLENT SHRINE', awakenZoneName: 'WORLD CUTTING SLASH',
+            zoneType: 'slash_storm', idleAnim: 'charge'
+        },
+        luffy: {
+            id: 'luffy', name: 'Luffy', awakenedName: 'Gear 5 Sun God Nika', title: 'Future Pirate King',
+            passiveId: 'rubber_body', passiveName: 'Rubber Conqueror', passiveDesc: 'Extra long M1 stretch reach & +20% jump bounce',
+            color: '#ff3d00', secondary: '#ffd600', hairColor: '#121216', hairStyle: 'luffy',
+            outfitColor: '#d50000', outfitShade: '#9b0000',
+            pantsColor: '#1565c0', pantsShade: '#0d47a1', bootsColor: '#8d6e63',
+            skinColor: '#ffcc99', skinShade: '#e0a370', eyeColor: '#111111',
+            awakenHairColor: '#ffffff', awakenAuraColor: '#ffffff', awakenEyeColor: '#ff1744',
+            speed: 7.5, hp: 1060, pwrStat: 92, spdStat: 91,
+            m2Name: 'Homing Jet Culverin', zoneName: 'RED ROC', awakenZoneName: 'BAJRANG GUN',
+            zoneType: 'meteor', idleAnim: 'bounce'
+        },
+        ichigo: {
+            id: 'ichigo', name: 'Ichigo', awakenedName: 'True Bankai Horn Ichigo', title: 'Substitute Soul Reaper',
+            passiveId: 'soul_reaper', passiveName: 'Hollow Hybrid', passiveDesc: '+25% attack speed & every M1 fires a mini Getsuga',
+            color: '#ff6d00', secondary: '#18ffff', hairColor: '#ff6d00', hairStyle: 'ichigo',
+            outfitColor: '#121216', outfitShade: '#050508',
+            pantsColor: '#121216', pantsShade: '#050508', bootsColor: '#ffffff',
+            skinColor: '#ffe0b2', skinShade: '#e6b88a', eyeColor: '#5d4037',
+            awakenHairColor: '#ffffff', awakenAuraColor: '#ff1744', awakenEyeColor: '#ffd600',
+            speed: 7.6, hp: 1020, pwrStat: 91, spdStat: 94,
+            m2Name: 'Seeking Getsuga', zoneName: 'GETSUGA TENSHOU', awakenZoneName: 'GRAN REY GETSUGA',
+            zoneType: 'slash_wave', idleAnim: 'sword'
+        },
+        tanjiro: {
+            id: 'tanjiro', name: 'Tanjiro', awakenedName: 'Demon Slayer Mark Tanjiro', title: 'Sun Breathing Swordsman',
+            passiveId: 'sun_burn', passiveName: 'Hinokami Kagura', passiveDesc: 'Ignites enemies for Solar Burn damage on M1 & Zone',
+            color: '#00e676', secondary: '#ff3d00', hairColor: '#4e161d', hairStyle: 'tanjiro',
+            outfitColor: '#00897b', outfitShade: '#111111',
+            pantsColor: '#1a1a1f', pantsShade: '#0d0d10', bootsColor: '#ffffff',
+            skinColor: '#ffe0b2', skinShade: '#e6b88a', eyeColor: '#b71c1c',
+            awakenHairColor: '#880e4f', awakenAuraColor: '#ff3d00', awakenEyeColor: '#ff1744',
+            speed: 7.5, hp: 1010, pwrStat: 88, spdStat: 92,
+            m2Name: 'Homing Flame Dance', zoneName: 'SUN HALO DRAGON', awakenZoneName: 'THIRTEENTH FORM SUN',
+            zoneType: 'slash_wave', idleAnim: 'sword'
+        },
+        dio: {
+            id: 'dio', name: 'Dio', awakenedName: 'Over Heaven DIO', title: 'Immortal Vampire',
+            passiveId: 'vampire_time', passiveName: 'Vampiric Drain', passiveDesc: 'Heals 18% of all damage dealt & freezes foe in Zone',
+            color: '#ffd600', secondary: '#00e676', hairColor: '#ffd600', hairStyle: 'dio',
+            outfitColor: '#fbc02d', outfitShade: '#f57f17',
+            pantsColor: '#fbc02d', pantsShade: '#f57f17', bootsColor: '#fbc02d',
+            skinColor: '#ffe0b2', skinShade: '#e6b88a', eyeColor: '#ff1744',
+            awakenHairColor: '#fffde7', awakenAuraColor: '#ffd600', awakenEyeColor: '#ff1744',
+            speed: 7.3, hp: 1040, pwrStat: 93, spdStat: 88,
+            m2Name: 'Auto-Aim Knife Barrage', zoneName: 'THE WORLD! ROAD ROLLER', awakenZoneName: 'REALITY OVERWRITE',
+            zoneType: 'meteor', idleAnim: 'float'
+        },
+        jotaro: {
+            id: 'jotaro', name: 'Jotaro', awakenedName: 'Star Platinum: The World', title: 'Stardust Crusader',
+            passiveId: 'ora_rush', passiveName: 'Ora Ora Rush', passiveDesc: '+30% M1 punch speed & heavier knockback combos',
+            color: '#536dfe', secondary: '#e040fb', hairColor: '#121216', hairStyle: 'jotaro',
+            outfitColor: '#1a237e', outfitShade: '#0d1245',
+            pantsColor: '#1a237e', pantsShade: '#0d1245', bootsColor: '#111111',
+            skinColor: '#ffcc99', skinShade: '#e0a370', eyeColor: '#00e676',
+            awakenHairColor: '#1a237e', awakenAuraColor: '#7c4dff', awakenEyeColor: '#e040fb',
+            speed: 7.2, hp: 1070, pwrStat: 94, spdStat: 89,
+            m2Name: 'Star Finger Blast', zoneName: 'STAR PLATINUM BARRAGE', awakenZoneName: 'TIME STOP ORA FINISHER',
+            zoneType: 'beam', idleAnim: 'charge'
+        }
+    };
+
+    let selectedCharId = 'goku';
+    let enemyCharId = 'gojo';
+
+    // --- FRONT-FACING PIXEL PORTRAIT RENDERER (FOR SHOWCASE, ROSTER & HUD) ---
+    function drawFrontFacingCharacter(targetCtx, charData, centerX, baseY, P, animTime, isFullBody) {
+        targetCtx.save();
+        targetCtx.translate(Math.round(centerX), Math.round(baseY));
+
+        // Character-specific idle motion
+        let bobY = 0;
+        if (charData.idleAnim === 'float') {
+            bobY = Math.round(Math.sin(animTime * 0.06) * 2.5);
+        } else if (charData.idleAnim === 'bounce') {
+            bobY = Math.round(Math.abs(Math.sin(animTime * 0.1)) * -2);
+        } else {
+            bobY = Math.round(Math.sin(animTime * 0.08) * 1);
+        }
+
+        const px = (x, y, w, h, fill, outline = '#08090d') => {
+            if (outline) {
+                targetCtx.fillStyle = outline;
+                targetCtx.fillRect((x - 1) * P, (y - 1) * P, (w + 2) * P, (h + 2) * P);
+            }
+            targetCtx.fillStyle = fill;
+            targetCtx.fillRect(x * P, y * P, w * P, h * P);
+        };
+
+        if (isFullBody) {
+            // Pedestal Energy Ring & Aura behind character
+            const auraPulse = Math.sin(animTime * 0.12) * 6;
+            targetCtx.fillStyle = charData.color + '26';
+            targetCtx.fillRect(-13 * P - auraPulse / 2, (-38 + bobY) * P - auraPulse, 26 * P + auraPulse, 37 * P + auraPulse);
+
+            // Ground Shadow
+            targetCtx.fillStyle = 'rgba(0,0,0,0.55)';
+            targetCtx.fillRect(-9 * P, -1 * P, 18 * P, 2 * P);
+
+            // Lightning idle effect for Sasuke/Jotaro
+            if (charData.idleAnim === 'lightning' && Math.random() > 0.45) {
+                targetCtx.strokeStyle = '#00e5ff';
+                targetCtx.lineWidth = 2;
+                targetCtx.beginPath();
+                const lx = (Math.random() - 0.5) * 18 * P;
+                targetCtx.moveTo(lx, -4 * P);
+                targetCtx.lineTo(lx + (Math.random() - 0.5) * 8 * P, -22 * P);
+                targetCtx.lineTo(lx + (Math.random() - 0.5) * 8 * P, -38 * P);
+                targetCtx.stroke();
+            }
+
+            // Back Cape (Guts)
+            if (charData.id === 'guts') {
+                px(-9, -24 + bobY, 18, 20, charData.capeColor);
+            }
+
+            // Legs & Boots
+            px(-6, -12 + bobY, 5, 8, charData.pantsShade);
+            px(-6, -4 + bobY, 5, 4, charData.bootsColor);
+            px(1, -12 + bobY, 5, 8, charData.pantsColor);
+            px(1, -4 + bobY, 5, 4, charData.bootsColor);
+
+            // Torso
+            const tTop = -24 + bobY;
+            px(-7, tTop, 14, 12, charData.outfitColor);
+            targetCtx.fillStyle = charData.outfitShade;
+            targetCtx.fillRect(-7 * P, tTop * P, 4 * P, 12 * P);
+
+            if (charData.id === 'goku' || charData.id === 'ssb_goku') {
+                targetCtx.fillStyle = charData.undershirtColor;
+                targetCtx.fillRect(-4 * P, tTop * P, 8 * P, 4 * P);
+                targetCtx.fillRect(-7 * P, (tTop + 9) * P, 14 * P, 3 * P);
+            } else if (charData.id === 'vegeta') {
+                px(-6, tTop, 12, 10, charData.armorColor);
+                targetCtx.fillStyle = '#ffb300';
+                targetCtx.fillRect(-5 * P, (tTop + 2) * P, 10 * P, 2 * P);
+                px(-10, tTop - 1, 4, 4, charData.armorColor);
+                px(6, tTop - 1, 4, 4, charData.armorColor);
+            } else if (charData.id === 'naruto') {
+                targetCtx.fillStyle = '#212121';
+                targetCtx.fillRect(-7 * P, tTop * P, 14 * P, 5 * P);
+                targetCtx.fillStyle = '#ffffff';
+                targetCtx.fillRect(-1 * P, tTop * P, 2 * P, 12 * P);
+            } else if (charData.id === 'sasuke') {
+                targetCtx.fillStyle = charData.skinColor;
+                targetCtx.fillRect(-2 * P, tTop * P, 4 * P, 4 * P);
+                px(-7, tTop + 8, 14, 3, charData.beltColor);
+            } else if (charData.id === 'pain') {
+                targetCtx.fillStyle = '#d50000';
+                targetCtx.fillRect(-5 * P, (tTop + 3) * P, 3 * P, 2 * P);
+                targetCtx.fillRect(2 * P, (tTop + 6) * P, 3 * P, 2 * P);
+            } else if (charData.id === 'luffy' || charData.id === 'dio') {
+                targetCtx.fillStyle = charData.id === 'dio' ? '#111111' : charData.skinColor;
+                targetCtx.fillRect(-2 * P, tTop * P, 4 * P, 8 * P);
+                targetCtx.fillStyle = charData.id === 'dio' ? '#00c853' : '#ffd600';
+                targetCtx.fillRect(-7 * P, (tTop + 9) * P, 14 * P, 3 * P);
+            } else if (charData.id === 'tanjiro') {
+                targetCtx.fillStyle = '#111111';
+                targetCtx.fillRect(-5 * P, tTop * P, 4 * P, 4 * P);
+                targetCtx.fillRect(1 * P, (tTop + 4) * P, 4 * P, 4 * P);
+            } else if (charData.id === 'ichigo') {
+                targetCtx.fillStyle = '#ffffff';
+                targetCtx.fillRect(-5 * P, tTop * P, 2 * P, 6 * P);
+            }
+
+            // Arms
+            px(-10, tTop + 1 + (bobY % 2), 3, 9, charData.skinColor);
+            px(7, tTop + 1 - (bobY % 2), 3, 9, charData.skinColor);
+
+            // Swords on back for Guts / Ichigo / Tanjiro
+            if (charData.idleAnim === 'sword') {
+                px(7, -34 + bobY, 3, 24, charData.id === 'guts' ? '#90a4ae' : '#212121');
+            }
+        }
+
+        // --- FRONT-FACING HEAD & ICONIC HAIR (Drawn for Full Body & Portraits) ---
+        const hTop = -35 + bobY;
+        px(-5, hTop, 10, 10, charData.skinColor);
+        targetCtx.fillStyle = charData.skinShade;
+        targetCtx.fillRect(-5 * P, (hTop + 8) * P, 10 * P, 2 * P);
+
+        // Front-Facing Anime Eyes (Looking straight at you!)
+        if (charData.id === 'gojo') {
+            px(-5, hTop + 2, 10, 4, '#090a0f');
+        } else {
+            // Left & Right Eyes
+            targetCtx.fillStyle = '#ffffff';
+            targetCtx.fillRect(-4 * P, (hTop + 4) * P, 3 * P, 2 * P);
+            targetCtx.fillRect(1 * P, (hTop + 4) * P, 3 * P, 2 * P);
+            targetCtx.fillStyle = charData.eyeColor;
+            targetCtx.fillRect(-3 * P, (hTop + 4) * P, 2 * P, 2 * P);
+            targetCtx.fillRect(1 * P, (hTop + 4) * P, 2 * P, 2 * P);
+            // Eyebrows
+            targetCtx.fillStyle = '#111111';
+            targetCtx.fillRect(-4 * P, (hTop + 3) * P, 3 * P, 1 * P);
+            targetCtx.fillRect(1 * P, (hTop + 3) * P, 3 * P, 1 * P);
+        }
+
+        if (charData.id === 'naruto' || charData.id === 'sage_naruto') {
+            px(-5, hTop + 1, 10, 2, '#1565c0');
+            targetCtx.fillStyle = '#cfd8dc';
+            targetCtx.fillRect(-2 * P, (hTop + 1) * P, 4 * P, 2 * P);
+        } else if (charData.id === 'tanjiro') {
+            targetCtx.fillStyle = '#b71c1c';
+            targetCtx.fillRect(-4 * P, (hTop + 1) * P, 3 * P, 2 * P);
+        }
+
+        // Iconic Front-Facing Hair
+        const hCol = charData.hairColor;
+        if (charData.hairStyle === 'goku' || charData.hairStyle === 'sukuna') {
+            px(-7, hTop - 3, 14, 4, hCol);
+            px(-11, hTop - 3, 4, 4, hCol);
+            px(7, hTop - 3, 4, 4, hCol);
+            px(-3, hTop - 8, 6, 5, hCol);
+        } else if (charData.hairStyle === 'vegeta' || charData.hairStyle === 'gojo') {
+            px(-6, hTop - 3, 12, 4, hCol);
+            px(-5, hTop - 10, 10, 7, hCol);
+            px(-3, hTop - 14, 6, 4, hCol);
+        } else if (charData.hairStyle === 'naruto' || charData.hairStyle === 'pain' || charData.hairStyle === 'ichigo' || charData.hairStyle === 'tanjiro') {
+            px(-7, hTop - 3, 14, 4, hCol);
+            px(-6, hTop - 7, 12, 4, hCol);
+            px(-2, hTop - 9, 4, 2, hCol);
+        } else if (charData.hairStyle === 'sasuke' || charData.hairStyle === 'dio') {
+            px(-7, hTop - 3, 14, 4, hCol);
+            px(-9, hTop - 2, 3, 6, hCol);
+            px(6, hTop - 2, 3, 6, hCol);
+        } else if (charData.hairStyle === 'madara') {
+            px(-8, hTop - 4, 16, 5, hCol);
+            px(-9, hTop, 3, 11, hCol);
+            px(6, hTop, 3, 11, hCol);
+        } else if (charData.hairStyle === 'guts') {
+            px(-6, hTop - 3, 12, 4, hCol);
+            targetCtx.fillStyle = '#ffffff';
+            targetCtx.fillRect(1 * P, (hTop - 3) * P, 2 * P, 3 * P);
+        } else if (charData.hairStyle === 'luffy') {
+            px(-6, hTop - 2, 12, 3, hCol);
+            px(-9, hTop - 4, 18, 2, '#ffd54f');
+            px(-6, hTop - 7, 12, 3, '#ffd54f');
+            targetCtx.fillStyle = '#d50000';
+            targetCtx.fillRect(-6 * P, (hTop - 5) * P, 12 * P, 1 * P);
+        } else if (charData.hairStyle === 'jotaro') {
+            px(-6, hTop - 4, 12, 4, hCol);
+            targetCtx.fillStyle = '#ffd600';
+            targetCtx.fillRect(-2 * P, (hTop - 3) * P, 4 * P, 2 * P);
+        }
+
+        targetCtx.restore();
+    }
+
+    // --- ARCADE VERSUS SELECT: INDEPENDENT P1 / CPU PICKS ---
+    const rosterGrid = document.getElementById('roster-grid');
+    let selectionSide = 'p1';
+    const rosterTiles = new Map();
+    Object.values(CHARACTERS).forEach(char => {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'roster-tile';
+        tile.dataset.id = char.id;
+        tile.setAttribute('aria-label', `Select ${char.name}`);
+        const miniCanvas = document.createElement('canvas');
+        miniCanvas.width = 80; miniCanvas.height = 80;
+        miniCanvas.className = 'mini-portrait';
+        drawFrontFacingCharacter(miniCanvas.getContext('2d'), char, 40, 75, 2.05, 0, false);
+        const nameSpan = document.createElement('div');
+        nameSpan.className = 'tile-name'; nameSpan.textContent = char.name;
+        const cpuBadge = document.createElement('span');
+        cpuBadge.className = 'cpu-pick-badge'; cpuBadge.textContent = 'CPU';
+        tile.append(miniCanvas, nameSpan, cpuBadge);
+        tile.addEventListener('click', () => {
+            if (selectionSide === 'p1') selectedCharId = char.id;
+            else enemyCharId = char.id;
+            updateShowcasePanel();
+        });
+        rosterGrid.appendChild(tile);
+        rosterTiles.set(char.id, tile);
+    });
+
+    function setSelectionSide(side) {
+        selectionSide = side === 'cpu' ? 'cpu' : 'p1';
+        document.getElementById('select-p1').classList.toggle('active-p1', selectionSide === 'p1');
+        document.getElementById('select-cpu').classList.toggle('active-cpu', selectionSide === 'cpu');
+        document.getElementById('select-p1').setAttribute('aria-pressed', String(selectionSide === 'p1'));
+        document.getElementById('select-cpu').setAttribute('aria-pressed', String(selectionSide === 'cpu'));
+        updateShowcasePanel();
+    }
+
+    function randomizeSelection() {
+        const ids = Object.keys(CHARACTERS);
+        if (selectionSide === 'p1') {
+            selectedCharId = ids[Math.floor(Math.random() * ids.length)];
+        } else {
+            const choices = ids.filter(id => id !== selectedCharId);
+            enemyCharId = choices[Math.floor(Math.random() * choices.length)];
+        }
+        updateShowcasePanel();
+    }
+
+    function updateShowcasePanel() {
+        const p1Char = CHARACTERS[selectedCharId];
+        const cpuChar = CHARACTERS[enemyCharId];
+        document.getElementById('sc-name').textContent = p1Char.name;
+        document.getElementById('sc-name').style.color = p1Char.color;
+        document.getElementById('sc-role').textContent = p1Char.title;
+        document.getElementById('sc-awaken').textContent = `AWAKENING: ${p1Char.awakenedName.toUpperCase()}`;
+        document.getElementById('sc-passive').textContent = `${p1Char.passiveName}: ${p1Char.passiveDesc}`;
+        document.getElementById('p1-stage').style.borderTopColor = p1Char.color;
+        document.getElementById('cpu-name').textContent = cpuChar.name;
+        document.getElementById('cpu-name').style.color = cpuChar.color;
+        document.getElementById('cpu-role').textContent = cpuChar.title;
+        document.getElementById('cpu-awaken').textContent = `AWAKENING: ${cpuChar.awakenedName.toUpperCase()}`;
+        document.getElementById('cpu-passive').textContent = `${cpuChar.passiveName}: ${cpuChar.passiveDesc}`;
+        document.getElementById('cpu-stage').style.borderTopColor = cpuChar.color;
+        for (const [id, tile] of rosterTiles) {
+            tile.classList.toggle('selected', id === selectedCharId);
+            tile.classList.toggle('cpu-selected', id === enemyCharId);
+            tile.querySelector('.cpu-pick-badge').classList.toggle('hidden', id !== enemyCharId);
+            tile.setAttribute('aria-label', `${CHARACTERS[id].name}${id === selectedCharId ? ', Player 1 selected' : ''}${id === enemyCharId ? ', CPU selected' : ''}`);
+        }
+    }
+
+    // Animated pixel-art character stages. The source game's fighter renderer is
+    // arena/world-space; this menu uses its matching procedural portrait renderer
+    // so previews remain isolated from combat physics and never mutate live fighters.
+    const previewCanvas = document.getElementById('preview-canvas');
+    const previewCtx = previewCanvas.getContext('2d');
+    const cpuPreviewCanvas = document.getElementById('cpu-preview-canvas');
+    const cpuPreviewCtx = cpuPreviewCanvas.getContext('2d');
+    let previewTick = 0;
+    function drawSelectStage(targetCtx, canvasEl, char, tick, facing) {
+        const w = canvasEl.width, h = canvasEl.height;
+        targetCtx.clearRect(0, 0, w, h);
+        const glow = targetCtx.createRadialGradient(w/2,h*.58,8,w/2,h*.58,w*.48);
+        glow.addColorStop(0, char.color + '38'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+        targetCtx.fillStyle = glow; targetCtx.fillRect(0,0,w,h);
+        targetCtx.save();
+        targetCtx.translate(w/2,h*.87);
+        targetCtx.fillStyle = char.color + '42';
+        targetCtx.beginPath(); targetCtx.ellipse(0,0,105+Math.sin(tick*.07)*5,13,0,0,Math.PI*2); targetCtx.fill();
+        targetCtx.fillStyle = char.color; targetCtx.globalAlpha=.75;
+        targetCtx.fillRect(-72,5,144,3); targetCtx.globalAlpha=1;
+        targetCtx.restore();
+        targetCtx.save();
+        targetCtx.translate(w/2, h*.88 + Math.sin(tick*.075)*2);
+        targetCtx.scale(facing * 1, 1);
+        // Pixel-art full-body preview at approximately 2.5x the fighter's base scale.
+        drawFrontFacingCharacter(targetCtx, char, 0, 0, 7.2, tick, true);
+        targetCtx.restore();
+        // Ambient aura motes
+        for(let i=0;i<7;i++){
+            const phase=tick*.035+i*1.7;
+            const x=w/2+Math.sin(phase)* (70+i*3);
+            const y=h*.48+Math.cos(phase*1.3)*(45+i*4);
+            targetCtx.globalAlpha=.25+.25*Math.sin(phase);
+            targetCtx.fillStyle=char.awakenAuraColor || char.secondary || char.color;
+            targetCtx.fillRect(Math.round(x),Math.round(y),3,3);
+        }
+        targetCtx.globalAlpha=1;
+    }
+    function previewLoop() {
+        if (!gameRunning && !document.getElementById('menu-screen').classList.contains('hidden')) {
+            previewTick++;
+            drawSelectStage(previewCtx, previewCanvas, CHARACTERS[selectedCharId], previewTick, 1);
+            drawSelectStage(cpuPreviewCtx, cpuPreviewCanvas, CHARACTERS[enemyCharId], previewTick, -1);
+        }
+        requestAnimationFrame(previewLoop);
+    }
+    updateShowcasePanel();
+    requestAnimationFrame(previewLoop);
+
+    // --- COPY STANDALONE DATA URL FOR BROWSER ---
+    function copyShareLink() {
+        const htmlContent = document.documentElement.outerHTML;
+        const dataUrl = 'data:text/html;charset=utf-8,' + encodeURIComponent('<!DOCTYPE html>\n' + htmlContent);
+        const tempInput = document.createElement('textarea');
+        tempInput.value = dataUrl;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+
+        const toast = document.getElementById('toast');
+        toast.textContent = '✅ Game Link Copied! Paste it into your browser URL bar to play standalone.';
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 4000);
+    }
+
+    // --- EXPANDED WORLD & CAMERA ENGINE ---
+    const canvas = document.getElementById('arena');
+    const ctx = canvas.getContext('2d');
+    const WORLD_WIDTH = 2800;
+    let width, height, groundY;
+    let cameraX = 0;
+    let gameRunning = false;
+    let screenShake = 0;
+    let hitStop = 0;
+    let flashOverlay = 0;
+    let flashColor = '#ffffff';
+    let activeZoneEffect = null;
+
+    const bgStars = Array.from({ length: 120 }, () => ({
+        x: Math.random() * WORLD_WIDTH,
+        y: Math.random() * 0.65,
+        size: Math.random() * 2.5 + 1
+    }));
+    const ambientEmbers = Array.from({ length: 65 }, () => ({
+        x: Math.random() * WORLD_WIDTH,
+        y: Math.random() * 700,
+        vy: -(Math.random() * 0.9 + 0.3),
+        vx: (Math.random() - 0.5) * 0.7,
+        size: Math.random() * 3 + 2
+    }));
+
+    function resizeCanvas() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        groundY = height - 125;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    let p1, p2;
+    let projectiles = [];
+    let particles = [];
+    let slashArcs = [];
+    let shockwaves = [];
+    let floatingTexts = [];
+    let afterimages = [];
+
+    class Fighter {
+        constructor(charData, x, isPlayer) {
+            this.data = charData;
+            this.x = x;
+            this.y = groundY;
+            this.vx = 0;
+            this.vy = 0;
+            this.isPlayer = isPlayer;
+            this.facing = isPlayer ? 1 : -1;
+            this.hp = charData.hp;
+            this.maxHp = charData.hp;
+            this.ki = 50;
+            this.maxKi = 100;
+            this.grounded = true;
+            this.isCrouching = false;
+            this.attackCooldown = 0;
+            this.dashCooldown = 0;
+            this.stunTimer = 0;
+            this.timeStopTimer = 0;
+            this.bleedTimer = 0;
+            this.burnTimer = 0;
+            this.prideStacks = 0;
+            this.animFrame = 0;
+            this.state = 'idle';
+            this.aiTimer = 0;
+            this.isAwakened = false;
+            this.awakenTimer = 0;
+            this.comboStep = 0;
+            this.comboResetTimer = 0;
+        }
+
+        getSpeed() {
+            let spd = this.data.speed;
+            if (this.data.passiveId === 'sharingan') spd *= 1.08;
+            return this.isAwakened ? spd * 1.25 : spd;
+        }
+
+        getDamageMult() {
+            let mult = this.isAwakened ? 1.35 : 1.0;
+            if (this.data.passiveId === 'zenkai' && this.hp < this.maxHp * 0.4) mult += 0.30;
+            if (this.data.passiveId === 'pride') mult += Math.min(0.50, this.prideStacks * 0.02);
+            return mult;
+        }
+
+        activateAwakening() {
+            if (this.isAwakened || this.ki < 100) return;
+            this.isAwakened = true;
+            this.awakenTimer = 960;
+            this.ki = 100;
+            this.hp = Math.min(this.maxHp, this.hp + 160);
+            screenShake = 28;
+            hitStop = 10;
+            flashOverlay = 0.7;
+            flashColor = this.data.awakenAuraColor;
+
+            shockwaves.push({ x: this.x, y: this.y - 50, radius: 10, maxRadius: 320, color: this.data.awakenAuraColor, alpha: 1 });
+            spawnParticles(this.x, this.y - 50, this.data.awakenAuraColor, 85);
+            spawnFloatingText(this.x, this.y - 140, `AWAKENED: ${this.data.awakenedName.toUpperCase()}!`, '#ffd700');
+
+            const opponent = this.isPlayer ? p2 : p1;
+            if (Math.abs(opponent.x - this.x) < 280) {
+                opponent.vx = (opponent.x >= this.x ? 1 : -1) * 24;
+                opponent.vy = -10;
+            }
+            updateHUD();
+        }
+
+        update() {
+            if (this.timeStopTimer > 0) {
+                this.timeStopTimer--;
+                return;
+            }
+
+            if (this.bleedTimer > 0) {
+                this.bleedTimer--;
+                if (this.bleedTimer % 20 === 0 && this.hp > 1) {
+                    this.hp = Math.max(1, this.hp - 12);
+                    spawnParticles(this.x, this.y - 50, '#ff1744', 5);
+                    updateHUD();
+                }
+            }
+
+            if (this.burnTimer > 0) {
+                this.burnTimer--;
+                if (this.burnTimer % 20 === 0 && this.hp > 1) {
+                    this.hp = Math.max(1, this.hp - 13);
+                    spawnParticles(this.x, this.y - 55, '#ff6d00', 6);
+                    updateHUD();
+                }
+            }
+
+            if (this.data.passiveId === 'kurama' && this.hp < this.maxHp && Math.random() < 0.08) {
+                this.hp = Math.min(this.maxHp, this.hp + 1);
+            }
+
+            if (this.data.passiveId === 'rinnegan_gravity') {
+                const opponent = this.isPlayer ? p2 : p1;
+                const dist = this.x - opponent.x;
+                if (Math.abs(dist) > 120 && Math.abs(dist) < 550) {
+                    opponent.x += Math.sign(dist) * 0.45;
+                }
+            }
+
+            if (this.comboResetTimer > 0) {
+                this.comboResetTimer--;
+                if (this.comboResetTimer === 0) this.comboStep = 0;
+            }
+
+            if (this.isAwakened) {
+                this.awakenTimer--;
+                if (this.awakenTimer % 3 === 0) {
+                    spawnParticles(this.x + (Math.random() - 0.5) * 40, this.y - 10, this.data.awakenAuraColor, 1);
+                }
+                if (this.awakenTimer <= 0) {
+                    this.isAwakened = false;
+                    spawnFloatingText(this.x, this.y - 105, 'Awakening Ended', '#b0bec5');
+                    updateHUD();
+                }
+            }
+
+            if (this.stunTimer > 0) {
+                this.stunTimer--;
+                this.x += this.vx;
+                this.vx *= 0.85;
+                this.applyGravity();
+                return;
+            }
+
+            if (this.attackCooldown > 0) this.attackCooldown--;
+            if (this.dashCooldown > 0) this.dashCooldown--;
+
+            if (this.ki < this.maxKi) {
+                let kiGain = 0.16;
+                if (this.data.passiveId === 'kurama') kiGain *= 1.8;
+                if (this.data.passiveId === 'nature_energy') kiGain *= 1.45;
+                if (this.data.passiveId === 'zenkai' && this.hp < this.maxHp * 0.4) kiGain *= 1.6;
+                this.ki = Math.min(this.maxKi, this.ki + kiGain);
+            }
+
+            if (this.isPlayer) {
+                this.handlePlayerInput();
+            } else {
+                this.handleAI();
+            }
+
+            this.x += this.vx;
+            this.vx *= 0.82;
+            this.applyGravity();
+
+            if (this.x < 60) this.x = 60;
+            if (this.x > WORLD_WIDTH - 60) this.x = WORLD_WIDTH - 60;
+
+            const opponent = this.isPlayer ? p2 : p1;
+            if (opponent && this.attackCooldown === 0) {
+                this.facing = opponent.x >= this.x ? 1 : -1;
+            }
+
+            this.animFrame += 0.2;
+        }
+
+        applyGravity() {
+            this.y += this.vy;
+            if (this.y < groundY) {
+                this.vy += 0.9;
+                this.grounded = false;
+            } else {
+                this.y = groundY;
+                this.vy = 0;
+                this.grounded = true;
+            }
+        }
+
+        handlePlayerInput() {
+            this.isCrouching = keys.s && this.grounded;
+
+            if (keys.a) {
+                this.vx = this.isCrouching ? -this.getSpeed() * 0.55 : -this.getSpeed();
+                this.state = 'run';
+            } else if (keys.d) {
+                this.vx = this.isCrouching ? this.getSpeed() * 0.55 : this.getSpeed();
+                this.state = 'run';
+            } else if (this.attackCooldown === 0) {
+                this.state = this.isCrouching ? 'crouch' : 'idle';
+            }
+
+            if (keys.w && this.grounded) {
+                const jumpPower = this.data.passiveId === 'rubber_body' ? -19.2 : -17.0;
+                this.vy = jumpPower;
+                this.grounded = false;
+                this.isCrouching = false;
+                shockwaves.push({ x: this.x, y: this.y, radius: 5, maxRadius: 50, color: '#00e5ff', alpha: 0.75 });
+                spawnParticles(this.x, this.y, '#ffffff', 10);
+            }
+        }
+
+        handleAI() {
+            const target = p1;
+            const dist = target.x - this.x;
+            this.aiTimer++;
+
+            if (this.ki >= 100 && !this.isAwakened) {
+                this.activateAwakening();
+            }
+
+            if (Math.abs(dist) > 125) {
+                this.vx = Math.sign(dist) * (this.getSpeed() * 0.82);
+                this.state = 'run';
+                if (Math.abs(dist) > 550 && this.aiTimer % 95 === 0) {
+                    this.flashDash(Math.sign(dist));
+                }
+            } else {
+                this.state = 'idle';
+                if (this.aiTimer % 28 === 0) {
+                    this.m1Attack();
+                }
+            }
+
+            if (this.aiTimer % 75 === 0 && Math.abs(dist) > 150) {
+                this.m2Attack();
+            }
+
+            if (this.ki >= 50 && this.aiTimer % 140 === 0) {
+                this.zoneAttack();
+            }
+
+            if (this.aiTimer % 115 === 0 && this.grounded) {
+                this.vy = -16.0;
+            }
+        }
+
+        flashDash(dir) {
+            if (this.dashCooldown > 0) return;
+            this.dashCooldown = this.data.passiveId === 'sharingan' ? 18 : 25;
+            if (dir) this.facing = dir;
+            const trailCol = this.isAwakened ? this.data.awakenAuraColor : this.data.secondary;
+            for (let i = 0; i < 6; i++) {
+                afterimages.push({
+                    x: this.x + (i * 28 * this.facing),
+                    y: this.y,
+                    color: trailCol,
+                    alpha: 0.85 - i * 0.13
+                });
+            }
+            shockwaves.push({ x: this.x, y: this.y - 45, radius: 8, maxRadius: 85, color: trailCol, alpha: 0.9 });
+            this.x += this.facing * 175;
+            spawnParticles(this.x, this.y - 45, trailCol, 20);
+            spawnFloatingText(this.x, this.y - 105, 'FLASH STEP!', trailCol);
+        }
+
+        m1Attack() {
+            if (this.attackCooldown > 0) return;
+            this.comboStep = (this.comboStep % 3) + 1;
+            this.comboResetTimer = 45;
+            const isFast = this.data.passiveId === 'soul_reaper' || this.data.passiveId === 'ora_rush';
+            const baseCd = isFast ? 10 : 14;
+            this.attackCooldown = this.comboStep === 3 ? baseCd + 7 : baseCd;
+            this.state = 'attack';
+            this.vx = this.facing * (this.comboStep === 3 ? 15 : 9);
+
+            const opponent = this.isPlayer ? p2 : p1;
+            this.facing = opponent.x >= this.x ? 1 : -1;
+
+            const arcCol = this.isAwakened ? this.data.awakenAuraColor : this.data.color;
+            const isLongReach = this.data.id === 'guts' || this.data.passiveId === 'rubber_body' || this.data.passiveId === 'nature_energy';
+            const reach = isLongReach ? 145 : 108;
+
+            slashArcs.push({
+                x: this.x + this.facing * (reach * 0.5),
+                y: this.y - 50,
+                facing: this.facing,
+                radius: reach * 0.55,
+                color: arcCol,
+                step: this.comboStep,
+                life: 11
+            });
+
+            if (this.data.passiveId === 'soul_reaper') {
+                projectiles.push({
+                    x: this.x + this.facing * 40,
+                    y: this.y - 50,
+                    vx: this.facing * 16,
+                    vy: 0,
+                    speed: 16,
+                    homing: false,
+                    target: opponent,
+                    radius: 14,
+                    color: this.isAwakened ? '#ff1744' : '#18ffff',
+                    coreColor: '#ffffff',
+                    owner: this,
+                    damage: Math.round(24 * this.getDamageMult()),
+                    life: 24,
+                    trail: [],
+                    type: 'slash_proj'
+                });
+            }
+
+            if (Math.abs(opponent.x - this.x) < reach && Math.abs(opponent.y - this.y) < 88) {
+                const baseDmg = (this.data.id === 'guts' ? 68 : 48) + (this.comboStep === 3 ? 25 : 0);
+                const guardMult = opponent.isCrouching ? 0.5 : 1.0;
+                const kb = (this.comboStep === 3 ? 19 : 8) + (this.data.passiveId === 'ora_rush' ? 6 : 0);
+                const finalDmg = Math.round(baseDmg * this.getDamageMult() * guardMult);
+                this.dealDamage(opponent, finalDmg, kb);
+                this.ki = Math.min(this.maxKi, this.ki + 15);
+
+                if (this.data.passiveId === 'struggler') {
+                    this.hp = Math.min(this.maxHp, this.hp + Math.round(finalDmg * 0.2));
+                }
+                if (this.data.passiveId === 'cleave_soul') opponent.bleedTimer = 100;
+                if (this.data.passiveId === 'sun_burn') opponent.burnTimer = 100;
+
+                shockwaves.push({ x: opponent.x, y: opponent.y - 50, radius: 6, maxRadius: 65, color: arcCol, alpha: 0.95 });
+                spawnParticles(opponent.x, opponent.y - 50, arcCol, 22);
+            }
+        }
+
+        m2Attack() {
+            if (this.attackCooldown > 0 || this.ki < 15) return;
+            this.ki -= 15;
+            this.attackCooldown = 23;
+            this.state = 'attack';
+
+            const target = this.isPlayer ? p2 : p1;
+            this.facing = target.x >= this.x ? 1 : -1;
+
+            const auraCol = this.isAwakened ? this.data.awakenAuraColor : this.data.secondary;
+            spawnFloatingText(this.x, this.y - 112, `M2: ${this.data.m2Name}`, auraCol);
+            shockwaves.push({ x: this.x + this.facing * 25, y: this.y - 50, radius: 5, maxRadius: 55, color: auraCol, alpha: 0.9 });
+
+            const startX = this.x + this.facing * 35;
+            const startY = this.y - 50;
+            const targetY = target.y - 50;
+            const angle = Math.atan2(targetY - startY, target.x - startX);
+            const speed = this.data.passiveId === 'infinity' ? 20.5 : 16.5;
+            const godKiMult = this.data.passiveId === 'god_ki' ? 1.25 : 1.0;
+
+            projectiles.push({
+                x: startX, y: startY,
+                vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+                speed: speed, homing: true, target: target,
+                radius: this.isAwakened ? 26 : 19,
+                color: auraCol, coreColor: '#ffffff',
+                owner: this, damage: Math.round(88 * this.getDamageMult() * godKiMult),
+                life: 110, trail: [], type: 'homing_orb'
+            });
+        }
+
+        zoneAttack() {
+            if (this.attackCooldown > 0 || this.ki < 50) return;
+            this.ki -= 50;
+            this.attackCooldown = 42;
+            this.state = 'ult';
+            screenShake = this.isAwakened ? 30 : 22;
+            hitStop = 8;
+            flashOverlay = 0.6;
+
+            const target = this.isPlayer ? p2 : p1;
+            this.facing = target.x >= this.x ? 1 : -1;
+
+            const moveTitle = `ZONE: ${this.isAwakened ? this.data.awakenZoneName : this.data.zoneName}`;
+            const projColor = this.isAwakened ? this.data.awakenAuraColor : this.data.color;
+            flashColor = projColor;
+
+            if (this.data.passiveId === 'vampire_time' || (this.data.passiveId === 'ora_rush' && this.isAwakened)) {
+                target.timeStopTimer = 85;
+                spawnFloatingText(target.x, target.y - 125, 'TIME STOPPED!', '#ffd600');
+            }
+
+            activeZoneEffect = {
+                color: projColor,
+                label: moveTitle,
+                life: 60,
+                maxLife: 60
+            };
+
+            spawnFloatingText(this.x, this.y - 132, moveTitle, '#ffd700');
+            shockwaves.push({ x: this.x, y: this.y - 50, radius: 14, maxRadius: 280, color: projColor, alpha: 1 });
+            spawnParticles(this.x, this.y - 50, projColor, 65);
+
+            const startX = this.x + this.facing * 45;
+            const startY = this.y - 52;
+            const angle = Math.atan2((target.y - 52) - startY, target.x - startX);
+            const zoneMult = (this.data.passiveId === 'rinnegan_gravity' || this.data.passiveId === 'god_ki') ? 1.25 : 1.0;
+            const dmg = Math.round(225 * this.getDamageMult() * zoneMult);
+
+            if (this.data.zoneType === 'beam') {
+                projectiles.push({
+                    x: startX, y: startY,
+                    vx: Math.cos(angle) * 22, vy: Math.sin(angle) * 22,
+                    speed: 22, homing: true, target: target,
+                    radius: this.isAwakened ? 52 : 40,
+                    color: projColor, coreColor: '#ffffff',
+                    owner: this, damage: dmg, life: 80, trail: [], type: 'beam'
+                });
+            } else if (this.data.zoneType === 'meteor') {
+                projectiles.push({
+                    x: target.x, y: 20,
+                    vx: 0, vy: 16,
+                    speed: 16, homing: true, target: target,
+                    radius: this.isAwakened ? 78 : 62,
+                    color: '#4e342e', coreColor: projColor,
+                    owner: this, damage: dmg, life: 75, trail: [], type: 'meteor'
+                });
+            } else if (this.data.zoneType === 'slash_storm') {
+                for (let s = 0; s < 5; s++) {
+                    projectiles.push({
+                        x: target.x + (Math.random() - 0.5) * 180,
+                        y: target.y - 140 - s * 35,
+                        vx: (Math.random() - 0.5) * 6, vy: 16,
+                        speed: 17, homing: true, target: target,
+                        radius: 26, color: projColor, coreColor: '#ffffff',
+                        owner: this, damage: Math.round(dmg / 3.5), life: 60, trail: [], type: 'slash_proj'
+                    });
+                }
+            } else {
+                projectiles.push({
+                    x: startX, y: startY,
+                    vx: Math.cos(angle) * 19, vy: Math.sin(angle) * 19,
+                    speed: 19, homing: true, target: target,
+                    radius: this.isAwakened ? 58 : 46,
+                    color: projColor, coreColor: '#ffffff',
+                    owner: this, damage: dmg, life: 85, trail: [], type: 'ult_orb'
+                });
+            }
+        }
+
+        dealDamage(target, amount, knockback) {
+            if (target.data.passiveId === 'sharingan' && Math.random() < 0.25) {
+                spawnFloatingText(target.x, target.y - 105, 'SHARINGAN EVADE!', '#aa00ff');
+                shockwaves.push({ x: target.x, y: target.y - 50, radius: 5, maxRadius: 60, color: '#aa00ff', alpha: 0.9 });
+                return;
+            }
+
+            if (target.data.passiveId === 'infinity') amount = Math.round(amount * 0.75);
+
+            if (target.data.passiveId === 'uchiha_reflect' && this.hp > 1) {
+                const reflected = Math.round(amount * 0.20);
+                this.hp = Math.max(1, this.hp - reflected);
+                spawnFloatingText(this.x, this.y - 95, `-${reflected} REFLECT`, '#ff5252');
+            }
+
+            if (target.data.passiveId === 'pride') target.prideStacks++;
+            if (this.data.passiveId === 'vampire_time') this.hp = Math.min(this.maxHp, this.hp + Math.round(amount * 0.18));
+
+            target.hp = Math.max(0, target.hp - amount);
+            target.vx = this.facing * knockback;
+            target.vy = -5;
+
+            if (target.data.passiveId !== 'struggler') target.stunTimer = 10;
+
+            screenShake = Math.max(screenShake, 10);
+            spawnFloatingText(target.x, target.y - 98, `-${amount}`, '#ff1744');
+            updateHUD();
+
+            if (target.hp <= 0) endGame(this.data, this.isAwakened);
+        }
+
+        px(x, y, w, h, fill, outline = '#090a0f') {
+            const P = 3;
+            if (outline) {
+                ctx.fillStyle = outline;
+                ctx.fillRect((x - 1) * P, (y - 1) * P, (w + 2) * P, (h + 2) * P);
+            }
+            ctx.fillStyle = fill;
+            ctx.fillRect(x * P, y * P, w * P, h * P);
+        }
+
+        draw() {
+            ctx.save();
+            ctx.translate(Math.round(this.x), Math.round(this.y));
+
+            const P = 3;
+            const auraCol = this.isAwakened ? this.data.awakenAuraColor : this.data.color;
+
+            if (this.data.passiveId === 'infinity') {
+                ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, -52, 58 + Math.sin(this.animFrame * 2) * 3, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            if (this.isAwakened || this.ki >= 75) {
+                const pulse = Math.sin(this.animFrame * 3.5) * 8;
+                ctx.fillStyle = auraCol + (this.isAwakened ? '58' : '35');
+                ctx.fillRect(-42 - pulse / 2, -124 - pulse, 84 + pulse, 124 + pulse);
+                ctx.fillStyle = auraCol + '77';
+                ctx.fillRect(-30, -110 - pulse / 2, 60, 110 + pulse / 2);
+                ctx.fillStyle = '#ffffff55';
+                ctx.fillRect(-18, -98, 36, 98);
+
+                if (this.isAwakened && Math.random() > 0.3) {
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    const lx = (Math.random() - 0.5) * 65;
+                    ctx.moveTo(lx, -10);
+                    ctx.lineTo(lx + (Math.random() - 0.5) * 26, -55);
+                    ctx.lineTo(lx + (Math.random() - 0.5) * 26, -110);
+                    ctx.stroke();
+                }
+            }
+
+            ctx.scale(this.facing, 1);
+
+            const crouchY = this.isCrouching ? 4 : 0;
+            const walkOffset = this.state === 'run' ? Math.round(Math.sin(this.animFrame * 2.5)) * 2 : 0;
+
+            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            ctx.fillRect(-8 * P, -1 * P, 16 * P, 2 * P);
+
+            if (this.data.id === 'guts') {
+                this.px(-10, -24 + crouchY, 4, 21 - crouchY, this.isAwakened ? '#111111' : this.data.capeColor);
+            } else if ((this.data.id === 'naruto' || this.data.id === 'sage_naruto') && this.isAwakened) {
+                const wave = Math.round(Math.sin(this.animFrame * 3.5) * 2);
+                const tailCol = this.data.id === 'sage_naruto' ? '#ffd600' : '#ff1744';
+                this.px(-18, -22 + wave, 11, 2, tailCol, '#ffffff');
+                this.px(-20, -17 - wave, 13, 2, tailCol, '#ffffff');
+                this.px(-17, -12 + wave, 10, 2, tailCol, '#ffffff');
+            } else if (this.data.id === 'sasuke' && this.isAwakened) {
+                ctx.fillStyle = 'rgba(124, 77, 255, 0.35)';
+                ctx.fillRect(-12 * P, -28 * P, 24 * P, 26 * P);
+                ctx.strokeStyle = '#e040fb';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(-12 * P, -28 * P, 24 * P, 26 * P);
+            } else if (this.data.id === 'luffy' && this.isAwakened) {
+                this.px(-11, -28, 22, 4, '#ffffff', '#cfd8dc');
+            } else if (this.data.id === 'jotaro' && this.isAwakened) {
+                ctx.fillStyle = 'rgba(124, 77, 255, 0.35)';
+                ctx.fillRect(-14 * P, -32 * P, 12 * P, 28 * P);
+            }
+
+            this.px(-6 + walkOffset, -13 + crouchY, 5, 9 - crouchY, this.data.pantsShade);
+            this.px(-6 + walkOffset, -4, 6, 4, this.data.bootsColor);
+            this.px(1 - walkOffset, -13 + crouchY, 5, 9 - crouchY, this.data.pantsColor);
+            this.px(1 - walkOffset, -4, 6, 4, this.data.bootsColor);
+
+            const torsoTop = -25 + crouchY;
+            const torsoH = 12 - crouchY;
+
+            if (this.data.id === 'guts' && this.isAwakened) {
+                this.px(-7, torsoTop, 14, torsoH, '#141418');
+                ctx.fillStyle = '#37474f';
+                ctx.fillRect(-6 * P, (torsoTop + 2) * P, 12 * P, 2 * P);
+                ctx.fillStyle = '#ff1744';
+                ctx.fillRect(-2 * P, (torsoTop + 4) * P, 4 * P, 2 * P);
+            } else if (this.data.id === 'luffy' && this.isAwakened) {
+                this.px(-7, torsoTop, 14, torsoH, '#ffffff');
+                ctx.fillStyle = '#ffd600';
+                ctx.fillRect(-7 * P, (torsoTop + 9 - crouchY) * P, 14 * P, 3 * P);
+            } else if (this.data.id === 'madara' && this.isAwakened) {
+                this.px(-7, torsoTop, 14, torsoH, '#f5f5f5');
+                ctx.fillStyle = '#111111';
+                ctx.fillRect(-1 * P, (torsoTop + 2) * P, 2 * P, 6 * P);
+            } else {
+                this.px(-7, torsoTop, 14, torsoH, this.data.outfitColor);
+                ctx.fillStyle = this.data.outfitShade;
+                ctx.fillRect(-7 * P, torsoTop * P, 4 * P, torsoH * P);
+            }
+
+            if (this.data.id === 'goku' || this.data.id === 'ssb_goku') {
+                ctx.fillStyle = this.data.undershirtColor;
+                ctx.fillRect(-4 * P, torsoTop * P, 8 * P, 4 * P);
+                ctx.fillRect(-7 * P, (torsoTop + 9 - crouchY) * P, 14 * P, 3 * P);
+            } else if (this.data.id === 'vegeta') {
+                this.px(-6, torsoTop, 12, torsoH - 2, this.data.armorColor);
+                ctx.fillStyle = '#ffb300';
+                ctx.fillRect(-5 * P, (torsoTop + 2) * P, 10 * P, 2 * P);
+                this.px(-9, torsoTop - 1, 4, 4, this.data.armorColor);
+                this.px(5, torsoTop - 1, 4, 4, this.data.armorColor);
+            } else if (this.data.id === 'naruto') {
+                ctx.fillStyle = this.isAwakened ? '#b71c1c' : '#212121';
+                ctx.fillRect(-7 * P, torsoTop * P, 14 * P, 5 * P);
+                ctx.fillStyle = '#d50000';
+                ctx.fillRect(-5 * P, (torsoTop + 2) * P, 2 * P, 2 * P);
+            } else if (this.data.id === 'sage_naruto') {
+                ctx.fillStyle = '#111111';
+                ctx.fillRect(-7 * P, (torsoTop + 8 - crouchY) * P, 14 * P, 3 * P);
+            } else if (this.data.id === 'sasuke') {
+                ctx.fillStyle = this.data.skinColor;
+                ctx.fillRect(-2 * P, torsoTop * P, 4 * P, 4 * P);
+                this.px(-7, torsoTop + 8 - crouchY, 14, 3, this.data.beltColor);
+            } else if (this.data.id === 'madara' && !this.isAwakened) {
+                ctx.fillStyle = '#1565c0';
+                ctx.fillRect(-7 * P, (torsoTop + 8 - crouchY) * P, 14 * P, 3 * P);
+            } else if (this.data.id === 'pain') {
+                this.px(-8, torsoTop - 2, 16, torsoH + 3, this.data.outfitColor);
+                ctx.fillStyle = '#d50000';
+                ctx.fillRect(-8 * P, (torsoTop - 2) * P, 16 * P, 2 * P);
+                ctx.fillRect(-5 * P, (torsoTop + 3) * P, 3 * P, 2 * P);
+                ctx.fillRect(2 * P, (torsoTop + 6) * P, 3 * P, 2 * P);
+            } else if (this.data.id === 'guts') {
+                ctx.fillStyle = '#5d4037';
+                ctx.fillRect(-6 * P, torsoTop * P, 3 * P, torsoH * P);
+            } else if (this.data.id === 'gojo') {
+                ctx.fillStyle = '#ffd600';
+                ctx.fillRect(1 * P, (torsoTop + 2) * P, 2 * P, 2 * P);
+            } else if (this.data.id === 'sukuna') {
+                ctx.fillStyle = '#111111';
+                ctx.fillRect(-7 * P, (torsoTop + 8 - crouchY) * P, 14 * P, 3 * P);
+                ctx.fillRect(-5 * P, (torsoTop + 2) * P, 2 * P, 2 * P);
+            } else if (this.data.id === 'luffy' && !this.isAwakened) {
+                ctx.fillStyle = this.data.skinColor;
+                ctx.fillRect(-2 * P, torsoTop * P, 5 * P, 8 * P);
+                ctx.fillStyle = '#d84315';
+                ctx.fillRect(-1 * P, (torsoTop + 3) * P, 3 * P, 2 * P);
+                ctx.fillStyle = '#ffd600';
+                ctx.fillRect(-7 * P, (torsoTop + 9 - crouchY) * P, 14 * P, 3 * P);
+            } else if (this.data.id === 'ichigo') {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-5 * P, torsoTop * P, 2 * P, 6 * P);
+                ctx.fillRect(-7 * P, (torsoTop + 8 - crouchY) * P, 14 * P, 2 * P);
+            } else if (this.data.id === 'tanjiro') {
+                ctx.fillStyle = '#111111';
+                ctx.fillRect(-5 * P, torsoTop * P, 4 * P, 4 * P);
+                ctx.fillRect(1 * P, (torsoTop + 4) * P, 4 * P, 4 * P);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-7 * P, (torsoTop + 8 - crouchY) * P, 14 * P, 2 * P);
+            } else if (this.data.id === 'dio') {
+                ctx.fillStyle = '#111111';
+                ctx.fillRect(-2 * P, torsoTop * P, 5 * P, 8 * P);
+                ctx.fillStyle = '#00c853';
+                ctx.fillRect(-7 * P, (torsoTop + 8 - crouchY) * P, 14 * P, 3 * P);
+            } else if (this.data.id === 'jotaro') {
+                ctx.fillStyle = '#ffd600';
+                ctx.fillRect(2 * P, (torsoTop + 1) * P, 3 * P, 2 * P);
+                ctx.fillRect(-7 * P, (torsoTop + 8 - crouchY) * P, 14 * P, 2 * P);
+            }
+
+            const headTop = -35 + crouchY;
+            this.px(-5, headTop, 10, 10, this.data.skinColor);
+            ctx.fillStyle = this.data.skinShade;
+            ctx.fillRect(-5 * P, headTop * P, 3 * P, 10 * P);
+
+            const eyeCol = this.isAwakened ? this.data.awakenEyeColor : this.data.eyeColor;
+            if (this.data.id === 'gojo' && !this.isAwakened) {
+                this.px(-5, headTop + 2, 10, 4, '#090a0f');
+            } else {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, (headTop + 4) * P, 4 * P, 2 * P);
+                ctx.fillStyle = eyeCol;
+                ctx.fillRect(2 * P, (headTop + 4) * P, 2 * P, 2 * P);
+                ctx.fillStyle = '#111111';
+                ctx.fillRect(0, (headTop + 3) * P, 4 * P, 1 * P);
+            }
+
+            if (this.data.id === 'naruto' || this.data.id === 'sage_naruto') {
+                ctx.fillStyle = '#6d4c41';
+                ctx.fillRect(-1 * P, (headTop + 6) * P, 2 * P, 1 * P);
+                this.px(-5, headTop + 1, 10, 2, '#1565c0');
+                ctx.fillStyle = '#cfd8dc';
+                ctx.fillRect(0, (headTop + 1) * P, 4 * P, 2 * P);
+            } else if (this.data.id === 'sukuna') {
+                ctx.fillStyle = '#111111';
+                ctx.fillRect(-3 * P, (headTop + 5) * P, 2 * P, 1 * P);
+                ctx.fillRect(2 * P, (headTop + 7) * P, 2 * P, 1 * P);
+            } else if (this.data.id === 'tanjiro') {
+                ctx.fillStyle = '#b71c1c';
+                ctx.fillRect(1 * P, (headTop + 1) * P, 3 * P, 2 * P);
+            } else if (this.data.id === 'guts' && this.isAwakened) {
+                this.px(-6, headTop - 2, 12, 11, '#141418');
+                ctx.fillStyle = '#ff1744';
+                ctx.fillRect(1 * P, (headTop + 4) * P, 4 * P, 2 * P);
+            }
+
+            const hairMain = this.isAwakened ? this.data.awakenHairColor : this.data.hairColor;
+            if (!(this.data.id === 'guts' && this.isAwakened)) {
+                if (this.data.hairStyle === 'goku' || this.data.hairStyle === 'sukuna') {
+                    this.px(-7, headTop - 3, 14, 4, hairMain);
+                    this.px(-11, headTop - 4, 5, 4, hairMain);
+                    this.px(-3, headTop - 8, 5, 5, hairMain);
+                    this.px(3, headTop - 6, 6, 4, hairMain);
+                } else if (this.data.hairStyle === 'vegeta' || this.data.hairStyle === 'gojo') {
+                    this.px(-6, headTop - 3, 12, 4, hairMain);
+                    this.px(-5, headTop - 9, 10, 6, hairMain);
+                    this.px(-4, headTop - 13, 8, 4, hairMain);
+                } else if (this.data.hairStyle === 'naruto' || this.data.hairStyle === 'pain' || this.data.hairStyle === 'ichigo' || this.data.hairStyle === 'tanjiro') {
+                    this.px(-7, headTop - 3, 14, 4, hairMain);
+                    this.px(-8, headTop - 6, 4, 3, hairMain);
+                    this.px(-3, headTop - 8, 6, 5, hairMain);
+                    this.px(3, headTop - 6, 5, 3, hairMain);
+                    if (this.data.id === 'ichigo' && this.isAwakened) {
+                        this.px(3, headTop - 12, 3, 6, '#ffffff');
+                    }
+                } else if (this.data.hairStyle === 'sasuke' || this.data.hairStyle === 'dio') {
+                    this.px(-7, headTop - 3, 13, 4, hairMain);
+                    this.px(-10, headTop - 4, 5, 5, hairMain);
+                    this.px(3, headTop, 3, 5, hairMain);
+                } else if (this.data.hairStyle === 'madara') {
+                    this.px(-9, headTop - 4, 16, 5, hairMain);
+                    this.px(-11, headTop, 6, 12, hairMain);
+                } else if (this.data.hairStyle === 'guts') {
+                    this.px(-6, headTop - 3, 12, 4, hairMain);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(2 * P, (headTop - 3) * P, 2 * P, 3 * P);
+                } else if (this.data.hairStyle === 'luffy') {
+                    this.px(-6, headTop - 2, 12, 3, hairMain);
+                    if (!this.isAwakened) {
+                        this.px(-9, headTop - 4, 18, 2, '#ffd54f');
+                        this.px(-6, headTop - 7, 12, 3, '#ffd54f');
+                        ctx.fillStyle = '#d50000';
+                        ctx.fillRect(-6 * P, (headTop - 5) * P, 12 * P, 1 * P);
+                    } else {
+                        this.px(-8, headTop - 8, 16, 6, '#ffffff');
+                    }
+                } else if (this.data.hairStyle === 'jotaro') {
+                    this.px(-6, headTop - 4, 14, 4, hairMain);
+                    ctx.fillStyle = '#ffd600';
+                    ctx.fillRect(2 * P, (headTop - 3) * P, 3 * P, 2 * P);
+                }
+            }
+
+            const punchShift = this.state === 'attack' ? 6 : 0;
+            if (this.data.id === 'guts') {
+                ctx.save();
+                ctx.translate(3 * P, (-19 + crouchY) * P);
+                ctx.rotate(this.state === 'attack' ? 1.15 : -0.55);
+                this.px(0, -3, 28, 6, '#90a4ae');
+                this.px(-3, -4, 3, 8, '#ffd54f');
+                ctx.restore();
+            } else if (this.data.id === 'ichigo') {
+                ctx.save();
+                ctx.translate(3 * P, (-19 + crouchY) * P);
+                ctx.rotate(this.state === 'attack' ? 1.1 : -0.5);
+                this.px(0, -2, 24, 4, '#111111');
+                ctx.fillStyle = '#eceff1';
+                ctx.fillRect(0, -2 * P, 24 * P, 1 * P);
+                ctx.restore();
+            } else if (this.data.id === 'tanjiro') {
+                ctx.save();
+                ctx.translate(3 * P, (-19 + crouchY) * P);
+                ctx.rotate(this.state === 'attack' ? 1.1 : -0.5);
+                this.px(0, -1, 22, 2, this.isAwakened ? '#ff1744' : '#212121');
+                this.px(-2, -3, 2, 6, '#ffd600');
+                ctx.restore();
+            } else {
+                this.px(1 + punchShift, -22 + crouchY, 7, 4, this.data.skinColor);
+            }
+
+            ctx.restore();
+        }
+    }
+
+    function spawnParticles(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+            particles.push({
+                x, y,
+                vx: (Math.random() - 0.5) * 16,
+                vy: (Math.random() - 0.5) * 16,
+                size: Math.floor(Math.random() * 6) + 4,
+                color,
+                life: 25 + Math.random() * 14
+            });
+        }
+    }
+
+    function spawnFloatingText(x, y, text, color) {
+        floatingTexts.push({ x, y, text, color, life: 52 });
+    }
+
+    function updateHUD() {
+        document.getElementById('p1-hp').style.width = `${(p1.hp / p1.maxHp) * 100}%`;
+        document.getElementById('p1-hp-text').textContent = Math.ceil(p1.hp);
+        const p1KiBar = document.getElementById('p1-ki');
+        p1KiBar.style.width = `${(p1.ki / p1.maxKi) * 100}%`;
+        p1KiBar.classList.toggle('full', p1.ki >= 100);
+
+        document.getElementById('p1-name').textContent = (p1.isAwakened ? p1.data.awakenedName : p1.data.name).toUpperCase();
+        document.getElementById('p1-awaken-badge').classList.toggle('active', p1.isAwakened);
+        document.getElementById('p1-passive').textContent = `✦ ${p1.data.passiveName}: ${p1.data.passiveDesc}`;
+
+        const awakenBtn = document.getElementById('btn-awaken');
+        if (p1.ki >= 100 && !p1.isAwakened) {
+            awakenBtn.classList.remove('hidden');
+        } else {
+            awakenBtn.classList.add('hidden');
+        }
+
+        document.getElementById('p2-hp').style.width = `${(p2.hp / p2.maxHp) * 100}%`;
+        document.getElementById('p2-hp-text').textContent = Math.ceil(p2.hp);
+        const p2KiBar = document.getElementById('p2-ki');
+        p2KiBar.style.width = `${(p2.ki / p2.maxKi) * 100}%`;
+        p2KiBar.classList.toggle('full', p2.ki >= 100);
+
+        document.getElementById('p2-name').textContent = (p2.isAwakened ? p2.data.awakenedName : p2.data.name).toUpperCase();
+        document.getElementById('p2-awaken-badge').classList.toggle('active', p2.isAwakened);
+        document.getElementById('p2-passive').textContent = `✦ ${p2.data.passiveName}`;
+    }
+
+    function startGame() {
+        if (enemyCharId === selectedCharId) {
+            const ids = Object.keys(CHARACTERS).filter(id => id !== selectedCharId);
+            enemyCharId = ids[Math.floor(Math.random() * ids.length)];
+        }
+
+        p1 = new Fighter(CHARACTERS[selectedCharId], WORLD_WIDTH * 0.42, true);
+        p2 = new Fighter(CHARACTERS[enemyCharId], WORLD_WIDTH * 0.58, false);
+        cameraX = Math.max(0, Math.min(WORLD_WIDTH - width, (p1.x + p2.x) * 0.5 - width * 0.5));
+
+        // Draw HUD Portraits
+        const p1HudCtx = document.getElementById('p1-hud-portrait').getContext('2d');
+        p1HudCtx.clearRect(0, 0, 46, 46);
+        drawFrontFacingCharacter(p1HudCtx, p1.data, 23, 92, 2.0, 0, false);
+
+        const p2HudCtx = document.getElementById('p2-hud-portrait').getContext('2d');
+        p2HudCtx.clearRect(0, 0, 46, 46);
+        drawFrontFacingCharacter(p2HudCtx, p2.data, 23, 92, 2.0, 0, false);
+
+        projectiles = [];
+        particles = [];
+        slashArcs = [];
+        shockwaves = [];
+        floatingTexts = [];
+        afterimages = [];
+        activeZoneEffect = null;
+
+        document.getElementById('menu-screen').classList.add('hidden');
+        document.getElementById('gameover-screen').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+        document.getElementById('controls-bar').classList.remove('hidden');
+
+        updateHUD();
+        gameRunning = true;
+        requestAnimationFrame(gameLoop);
+    }
+
+    function returnToMenu() {
+        gameRunning = false;
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('controls-bar').classList.add('hidden');
+        document.getElementById('gameover-screen').classList.add('hidden');
+        document.getElementById('menu-screen').classList.remove('hidden');
+    }
+
+    function endGame(winnerData, wasAwakened) {
+        gameRunning = false;
+        const winName = wasAwakened ? winnerData.awakenedName : winnerData.name;
+        document.getElementById('winner-text').textContent = `${winName.toUpperCase()} WINS!`;
+        document.getElementById('winner-sub').textContent = `${winnerData.title} - ${wasAwakened ? winnerData.awakenZoneName : winnerData.zoneName}`;
+        document.getElementById('gameover-screen').classList.remove('hidden');
+    }
+
+    // --- CINEMATIC SCROLLING WORLD RENDER & UPDATE LOOP ---
+    function gameLoop() {
+        if (!gameRunning) return;
+
+        if (hitStop > 0) {
+            hitStop--;
+            requestAnimationFrame(gameLoop);
+            return;
+        }
+
+        p1.update();
+        p2.update();
+        updateHUD();
+
+        const midX = (p1.x + p2.x) * 0.5;
+        const targetCamX = Math.max(0, Math.min(WORLD_WIDTH - width, midX - width * 0.5));
+        cameraX += (targetCamX - cameraX) * 0.1;
+
+        ctx.save();
+        if (screenShake > 0) {
+            ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+            screenShake *= 0.85;
+            if (screenShake < 0.5) screenShake = 0;
+        }
+
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+        skyGrad.addColorStop(0, '#050814');
+        skyGrad.addColorStop(0.55, '#111d3a');
+        skyGrad.addColorStop(1, '#0b101d');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = '#ffffff';
+        bgStars.forEach(star => {
+            const sx = ((star.x - cameraX * 0.15) % WORLD_WIDTH + WORLD_WIDTH) % WORLD_WIDTH;
+            if (sx <= width) {
+                ctx.globalAlpha = 0.35 + Math.sin(Date.now() * 0.003 + star.x) * 0.35;
+                ctx.fillRect(sx, star.y * height, star.size, star.size);
+            }
+        });
+        ctx.globalAlpha = 1;
+
+        const moonX = width * 0.5 - (cameraX - WORLD_WIDTH * 0.5) * 0.08;
+        const moonY = height * 0.22;
+        const moonHalo = ctx.createRadialGradient(moonX, moonY, 20, moonX, moonY, 210);
+        moonHalo.addColorStop(0, 'rgba(255, 244, 200, 0.35)');
+        moonHalo.addColorStop(0.5, 'rgba(0, 229, 255, 0.1)');
+        moonHalo.addColorStop(1, 'transparent');
+        ctx.fillStyle = moonHalo;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 210, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255, 248, 220, 0.28)';
+        ctx.fillRect(moonX - 52, moonY - 52, 104, 104);
+
+        if (activeZoneEffect) {
+            activeZoneEffect.life--;
+            const alpha = (activeZoneEffect.life / activeZoneEffect.maxLife) * 0.38;
+            ctx.fillStyle = activeZoneEffect.color;
+            ctx.globalAlpha = alpha;
+            ctx.fillRect(0, 0, width, height);
+            ctx.globalAlpha = alpha * 1.9;
+            ctx.font = '900 44px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(activeZoneEffect.label, width * 0.5, height * 0.33);
+            ctx.globalAlpha = 1;
+            if (activeZoneEffect.life <= 0) activeZoneEffect = null;
+        }
+
+        ctx.save();
+        ctx.translate(-Math.round(cameraX), 0);
+
+        ctx.fillStyle = '#0d1529';
+        for (let mx = 0; mx < WORLD_WIDTH; mx += 320) {
+            ctx.fillRect(mx + 20, groundY - 130, 210, 130);
